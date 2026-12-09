@@ -3,6 +3,7 @@
     <module name="Loki_AdminCmsBlock">
         <sequence>
             <module name="Loki_AdminComponents"/>
+            <module name="Magento_Backend"/>
             <module name="Magento_Cms"/>
         </sequence>
     </module>
