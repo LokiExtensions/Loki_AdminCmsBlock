@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Loki\AdminComponents\UiComponent\UiUrlRewriter">
+        <arguments>
+            <argument name="rewrites" xsi:type="array">
+                <item name="cms/block/index" xsi:type="string">loki_cms_block/index/index</item>
+                <item name="cms/block/new" xsi:type="string">loki_cms_block/index/form</item>
+                <item name="cms/block/edit" xsi:type="string">loki_cms_block/index/form</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

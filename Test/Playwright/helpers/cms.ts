@@ -1,0 +1,93 @@
+import {expect, Locator, Page} from '@playwright/test';
+import {randomBytes} from 'node:crypto';
+import {sql} from './admin';
+
+export function createMarker(): string {
+    return 'lokiqa' + randomBytes(5).toString('hex').replace(/[0-9]/g, c => 'ghijklmnop'[Number(c)]);
+}
+
+export function seedBlocks(marker: string, blocks: Array<{suffix: string, active: boolean}>): string[] {
+    return blocks.map(({suffix, active}) => {
+        const title = `${marker} ${suffix}`;
+        const identifier = `${marker}-${suffix}`;
+        sql(`INSERT INTO cms_block (title, identifier, is_active, content) VALUES ('${title}', '${identifier}', ${active ? 1 : 0}, '${marker}')`);
+        const id = sql(`SELECT block_id FROM cms_block WHERE identifier = '${identifier}'`).split('\n').pop()!.trim();
+        sql(`INSERT INTO cms_block_store (block_id, store_id) VALUES (${id}, 0)`);
+        return id;
+    });
+}
+
+export function getBlockStates(marker: string): Record<string, {title: string, active: string}> {
+    const rows = sql(`SELECT block_id, title, is_active FROM cms_block WHERE identifier LIKE '${marker}-%' ORDER BY block_id`)
+        .split('\n').filter(row => /^\d+\t/.test(row));
+    const states: Record<string, {title: string, active: string}> = {};
+    for (const row of rows) {
+        const [id, title, active] = row.split('\t');
+        states[id] = {title, active};
+    }
+    return states;
+}
+
+export function cleanupBlocks(marker: string): void {
+    sql(`DELETE FROM cms_block WHERE identifier LIKE '${marker}-%' OR title LIKE '${marker}%'`);
+}
+
+export function resetBookmarks(): void {
+    sql(`DELETE FROM ui_bookmark WHERE namespace = 'cms_block_listing'`);
+}
+
+export function lokiGrid(page: Page): Locator {
+    return page.locator('.loki-grid');
+}
+
+export async function lokiRowIds(page: Page): Promise<string[]> {
+    return lokiGrid(page).locator('tbody tr.data-row').evaluateAll(
+        rows => rows.map(row => row.getAttribute('data-item-id') || '')
+    );
+}
+
+export async function waitForLokiGrid(page: Page): Promise<void> {
+    await expect(lokiGrid(page).locator('table.data-grid')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+}
+
+export async function lokiUpdate(page: Page, action: () => Promise<unknown>): Promise<void> {
+    const response = page.waitForResponse(
+        response => response.url().includes('/loki_components/index/html/') && response.request().method() === 'POST'
+    );
+    await action();
+    expect((await response).status()).toBe(200);
+    await page.waitForTimeout(100);
+}
+
+export async function lokiSearch(page: Page, keyword: string): Promise<void> {
+    const search = lokiGrid(page).locator('#grid-search');
+    await search.fill(keyword);
+    await lokiUpdate(page, () => search.press('Enter'));
+    await expect(lokiGrid(page).locator('#grid-search')).toHaveValue(keyword);
+}
+
+export function coreGrid(page: Page): Locator {
+    return page.locator('.admin__data-grid-outer-wrap[data-bind*="cms_block_listing.cms_block_listing"]');
+}
+
+export async function coreRowIds(page: Page): Promise<string[]> {
+    await waitForCoreGrid(page);
+    const grid = coreGrid(page).locator('.admin__data-grid-wrap table.data-grid');
+    return grid.locator('tbody tr.data-row').evaluateAll(
+        rows => rows.map(row => (row.querySelector('td:nth-child(2) .data-grid-cell-content')?.textContent || '').trim())
+    );
+}
+
+export async function waitForCoreGrid(page: Page): Promise<void> {
+    await expect(coreGrid(page).locator('.admin__data-grid-wrap table.data-grid:visible')).toHaveCount(1, {timeout: 30000});
+    await expect(page.locator('.admin__data-grid-loading-mask:visible')).toHaveCount(0, {timeout: 30000});
+}
+
+export async function waitForLokiForm(page: Page): Promise<void> {
+    await expect(page.locator('.loki-form')).toBeVisible();
+    await page.waitForFunction(() => {
+        const form = document.querySelector('.loki-form') as (Element & {_x_dataStack?: unknown[]}) | null;
+        return !!form && Array.isArray(form._x_dataStack) && form._x_dataStack.length > 0;
+    });
+}

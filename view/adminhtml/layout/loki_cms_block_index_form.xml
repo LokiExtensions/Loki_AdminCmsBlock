@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="loki_admin_components_form"/>
+    <body>
+        <referenceContainer name="content">
+            <block name="loki_cms_block.form" template="Loki_AdminComponents::form.phtml">
+                <arguments>
+                    <argument name="ui_component" xsi:type="string">cms_block_form</argument>
+                    <argument name="ui_component_route" xsi:type="string">cms/block</argument>
+                    <argument name="acl_resource" xsi:type="string">Magento_Cms::block</argument>
+                    <argument name="index_url" xsi:type="string">loki_cms_block/index/index</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>
