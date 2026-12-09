@@ -1,0 +1,11 @@
+{
+    "module_name": "Loki_AdminCmsBlock",
+    "composer_name": "loki/magento2-admin-cms-block",
+    "sequence": [
+        "Loki_AdminComponents",
+        "Magento_Backend",
+        "Magento_Cms"
+    ],
+    "phpcs_severity": "6",
+    "phpstan_level": "1"
+}
