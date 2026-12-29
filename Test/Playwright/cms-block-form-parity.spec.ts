@@ -1,18 +1,9 @@
 import {expect, Page, test} from '@playwright/test';
 import {adminLogin, gotoMenuLink, sql} from './helpers/admin';
-import {cleanupBlocks, createMarker, getBlockStates, lokiGrid, lokiSearch, resetBookmarks, seedBlocks, waitForLokiForm, waitForLokiGrid} from './helpers/cms';
+import {cleanupBlocks, createMarker, getBlockStates, lokiGrid, resetBookmarks, seedBlocks, waitForLokiForm, waitForLokiGrid} from './helpers/cms';
+import {openBlockForm} from './helpers/content';
 
 test.describe.configure({mode: 'serial'});
-
-async function openLokiForm(page: Page, marker: string, id: string): Promise<void> {
-    await gotoMenuLink(page, 'loki_cms_block/index/index/');
-    await waitForLokiGrid(page);
-    await lokiSearch(page, marker);
-    await lokiGrid(page).locator(`tr[data-item-id="${id}"] [data-action="edit"] a`).click();
-    await expect(page).toHaveURL(new RegExp(`/loki_cms_block/index/form/block_id/${id}/`));
-    await waitForLokiForm(page);
-    await expect(page.locator('.loki-form input[data-name="title"]')).not.toHaveValue('');
-}
 
 function form(page: Page) {
     return page.locator('.loki-form');
@@ -47,7 +38,7 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
     });
 
     test('the form shows the values of the core data provider', async ({page}) => {
-        await openLokiForm(page, marker, ids[0]);
+        await openBlockForm(page, marker, ids[0]);
         await expect(form(page).locator('input[data-name="title"]')).toHaveValue(`${marker} alpha`);
         await expect(form(page).locator('input[data-name="identifier"]')).toHaveValue(`${marker}-alpha`);
         await expect(form(page).locator('select[data-name="store_id"] option:checked')).toHaveText(['All Store Views']);
@@ -55,7 +46,7 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
     });
 
     test('"Save" posts to cms/block/save and returns to the Loki form', async ({page}) => {
-        await openLokiForm(page, marker, ids[0]);
+        await openBlockForm(page, marker, ids[0]);
         await form(page).locator('input[data-name="title"]').fill(`${marker} saved`);
         await form(page).getByRole('button', {name: 'Save', exact: true}).click();
 
@@ -66,7 +57,7 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
     });
 
     test('"Save & Close" disables the page and returns to the Loki grid', async ({page}) => {
-        await openLokiForm(page, marker, ids[0]);
+        await openBlockForm(page, marker, ids[0]);
         await form(page).locator('.admin__actions-switch-label').first().click();
         await form(page).locator('.action-toggle').click();
         await form(page).getByText('Save & Close', {exact: true}).click();
@@ -77,7 +68,7 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
     });
 
     test('"Save & Duplicate" creates a copy via the core controller', async ({page}) => {
-        await openLokiForm(page, marker, ids[0]);
+        await openBlockForm(page, marker, ids[0]);
         await form(page).locator('.action-toggle').click();
         await form(page).getByText('Save & Duplicate', {exact: true}).click();
 
@@ -106,7 +97,7 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
     });
 
     test('a required field blocks saving', async ({page}) => {
-        await openLokiForm(page, marker, ids[0]);
+        await openBlockForm(page, marker, ids[0]);
         await form(page).locator('input[data-name="title"]').fill('');
         await form(page).getByRole('button', {name: 'Save', exact: true}).click();
 
@@ -116,13 +107,13 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
     });
 
     test('the block form has no collapsible fieldsets, like the core form', async ({page}) => {
-        await openLokiForm(page, marker, ids[0]);
+        await openBlockForm(page, marker, ids[0]);
         await expect(form(page).locator('[aria-expanded]')).toHaveCount(0);
         await expect(form(page).locator('select[data-name="store_id"]')).toBeVisible();
     });
 
     test('"Delete Block" posts to cms/block/delete after confirmation', async ({page}) => {
-        await openLokiForm(page, marker, ids[0]);
+        await openBlockForm(page, marker, ids[0]);
         page.once('dialog', dialog => dialog.accept());
         await form(page).getByRole('button', {name: 'Delete Block'}).click();
 

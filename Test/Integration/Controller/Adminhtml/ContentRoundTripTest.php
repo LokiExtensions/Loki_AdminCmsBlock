@@ -16,6 +16,8 @@ use Magento\TestFramework\Fixture\DbIsolation;
 #[DbIsolation(true)]
 class ContentRoundTripTest extends AbstractCmsMutationTestCase
 {
+    private const CONFLICT_MESSAGE = 'A block identifier with the same properties already exists in the selected store.';
+
     public function testHtmlAndDirectivesSurviveTitleOnlySave(): void
     {
         $this->assertTitleOnlyRoundTrip(
@@ -62,17 +64,18 @@ class ContentRoundTripTest extends AbstractCmsMutationTestCase
     #[DbIsolation(false)]
     public function testConflictingIdentifierKeepsSubmittedDataInTheLokiForm(): void
     {
-        $existing = $this->createBlock();
-        $block = $this->createBlock('<p>Persisted before conflict</p>');
+        $blocks = [];
 
         try {
+            $blocks[] = $existing = $this->createBlock();
+            $blocks[] = $block = $this->createBlock('<p>Persisted before conflict</p>');
             [$url, $data] = $this->openLokiForm($block);
             $data['identifier'] = $existing->getIdentifier();
             $data['title'] = 'Unsaved title retained';
             $data['content'] = '<p>Unsaved {{media url="wysiwyg/retry.jpg"}}</p>';
             $this->postTo($url, $data);
             $this->assertRedirect();
-            $this->assertSessionMessages($this->logicalNot($this->equalTo([])), MessageInterface::TYPE_ERROR);
+            $this->assertSessionMessages($this->containsEqual(self::CONFLICT_MESSAGE), MessageInterface::TYPE_ERROR);
 
             $saved = $this->reloadBlock((int)$block->getId());
             self::assertSame($block->getIdentifier(), $saved->getIdentifier());
@@ -87,8 +90,9 @@ class ContentRoundTripTest extends AbstractCmsMutationTestCase
             self::assertSame($data['identifier'], $recovered['identifier']);
         } finally {
             $repository = $this->_objectManager->get(BlockRepositoryInterface::class);
-            $repository->delete($existing);
-            $repository->delete($block);
+            foreach ($blocks as $createdBlock) {
+                $repository->delete($createdBlock);
+            }
         }
     }
 
@@ -106,7 +110,7 @@ class ContentRoundTripTest extends AbstractCmsMutationTestCase
         $other = $this->createBlock('<p>Same store</p>', [$storeId]);
         $data['identifier'] = $other->getIdentifier();
         $this->postTo($url, $data);
-        $this->assertSessionMessages($this->logicalNot($this->equalTo([])), MessageInterface::TYPE_ERROR);
+        $this->assertSessionMessages($this->containsEqual(self::CONFLICT_MESSAGE), MessageInterface::TYPE_ERROR);
         self::assertSame($block->getIdentifier(), $this->reloadBlock((int)$block->getId())->getIdentifier());
     }
 

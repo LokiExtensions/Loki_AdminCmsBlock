@@ -20,14 +20,14 @@ Test: `keyword search shows the same rows as the core grid and is shared via the
 **When** I apply a select filter
 **Then** only matching blocks are shown, as in the core grid.
 
-Test: `a select filter narrows the rows like the core grid`
+Test: `a select filter shows the same rows as the core grid`
 
 ### when-sorting-a-column
 **Given** several blocks
 **When** I sort a column
 **Then** the order matches the core grid.
 
-Test: `sorting on a column matches the core grid order`
+Test: `sorting a column is shared with the core grid`
 
 ### when-paging-through-results
 **Given** more blocks than fit on one page
@@ -41,7 +41,7 @@ Test: `next and previous page show every row exactly once`
 **When** I confirm the Delete mass action
 **Then** only the selected blocks are deleted.
 
-Tests: `the mass delete action posts the selection to the core controller`,
+Tests: `the mass action "Delete" posts selected ids to the core controller`,
 `select all with an excluded row posts the filters to the core controller`
 
 ### when-editing-a-title-inline

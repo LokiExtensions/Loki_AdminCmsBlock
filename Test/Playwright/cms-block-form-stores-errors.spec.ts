@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test';
 import {adminLogin} from './helpers/admin';
 import {cleanupBlocks, createMarker, resetBookmarks} from './helpers/cms';
-import {getStoredBlock, openBlockForm, seedContentBlock, waitForEditor} from './helpers/content';
+import {getStoredBlock, getStoreViewIds, openBlockForm, seedContentBlock, waitForEditor} from './helpers/content';
 
 test.describe.configure({mode: 'serial'});
 
@@ -21,14 +21,16 @@ test.describe('Loki CMS block form stores and save errors', () => {
 
     test('several store views can be assigned to a block', async ({page}) => {
         const id = seedContentBlock(`${marker}-stores`, `${marker} stores`, '<p>Stores</p>');
+        const storeIds = getStoreViewIds();
+        test.skip(storeIds.length < 2, 'Needs at least two store views');
         await openBlockForm(page, marker, id);
         await waitForEditor(page);
-        await page.locator('.loki-form select[data-name="store_id"]').selectOption(['1', '2']);
+        await page.locator('.loki-form select[data-name="store_id"]').selectOption(storeIds);
         await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
 
         await expect(page.getByText('You saved the block.')).toBeVisible();
-        expect(getStoredBlock(marker, id).stores).toEqual(['1', '2']);
-        await expect(page.locator('.loki-form select[data-name="store_id"]')).toHaveValues(['1', '2']);
+        expect(getStoredBlock(marker, id).stores).toEqual(storeIds);
+        await expect(page.locator('.loki-form select[data-name="store_id"]')).toHaveValues(storeIds);
     });
 
     test('an identifier conflict is reported and keeps the submitted input', async ({page}) => {

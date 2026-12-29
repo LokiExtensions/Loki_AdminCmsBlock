@@ -29,4 +29,4 @@ Tests: `testInvalidFormKeyCannotSave`, `testInvalidFormKeyCannotDelete`,
 **When** the same requests are sent
 **Then** the change is applied to the selected blocks only.
 
-Tests: `testAllowedRoleCanDelete`, `testAllowedRoleCanInlineEdit`, `testAllowedRoleCanMassDelete`
+Tests: `testHtmlAndDirectivesSurviveTitleOnlySave` (save), `testAllowedRoleCanDelete`, `testAllowedRoleCanInlineEdit`, `testAllowedRoleCanMassDelete`

@@ -8,11 +8,15 @@ function dataRows(output: string): string[][] {
     return output.split('\n').filter(row => /^\d+(\t|$)/.test(row)).map(row => row.split('\t'));
 }
 
-export function seedContentBlock(identifier: string, title: string, content: string, storeId = 0): string {
+export function getStoreViewIds(): string[] {
+    return dataRows(sql('SELECT store_id FROM store WHERE store_id > 0 AND is_active = 1 ORDER BY store_id')).map(row => row[0]);
+}
+
+export function seedContentBlock(identifier: string, title: string, content: string): string {
     sql(`INSERT INTO cms_block (title, identifier, is_active, content)`
         + ` VALUES (${sqlString(title)}, ${sqlString(identifier)}, 1, ${sqlString(content)})`);
     const id = dataRows(sql(`SELECT MAX(block_id) FROM cms_block WHERE identifier = ${sqlString(identifier)}`))[0][0];
-    sql(`INSERT INTO cms_block_store (block_id, store_id) VALUES (${id}, ${storeId})`);
+    sql(`INSERT INTO cms_block_store (block_id, store_id) VALUES (${id}, 0)`);
     return id;
 }
 
@@ -47,4 +51,6 @@ export async function openBlockForm(page: Page, marker: string, id: string): Pro
 
 export async function waitForEditor(page: Page): Promise<void> {
     await expect(page.locator('.loki-form iframe')).toBeVisible({timeout: 30000});
+    const body = page.frameLocator('.loki-form iframe').locator('body');
+    await expect.poll(() => body.evaluate(element => element.textContent!.trim() !== '' || !!element.querySelector('img'))).toBe(true);
 }
