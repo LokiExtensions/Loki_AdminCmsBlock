@@ -1,0 +1,29 @@
+%title: Keep block content intact
+%status: complete
+---
+
+**As a** content administrator,
+**I want** stored content to stay unchanged when I edit other fields,
+**So that** directives and layouts keep working on the storefront.
+
+## Acceptance Criteria
+
+### when-only-the-title-is-changed
+**Given** a block with HTML, directives, a media directive or Page Builder markup
+**When** I change only the title and save
+**Then** the stored content is byte-identical.
+
+Tests: `a title-only save keeps the HTML and directives byte-identical`,
+`a title-only save keeps the media directive byte-identical`,
+`a title-only save keeps the Page Builder markup byte-identical`,
+`testHtmlAndDirectivesSurviveTitleOnlySave`, `testPageBuilderMarkupSurvivesTitleOnlySave`,
+`testGeneratedEditorContentIsNotNormalizedByLokiTitleOnlySaves`
+
+### when-duplicating
+**Given** a block with such content
+**When** I choose Save & Duplicate
+**Then** the copy contains byte-identical content.
+
+Tests: `"Save & Duplicate" keeps the HTML and directives byte-identical in the copy`,
+`"Save & Duplicate" keeps the media directive byte-identical in the copy`,
+`"Save & Duplicate" keeps the Page Builder markup byte-identical in the copy`
