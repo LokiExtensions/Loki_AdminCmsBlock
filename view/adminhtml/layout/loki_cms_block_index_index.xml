@@ -8,6 +8,8 @@
                     <argument name="ui_component" xsi:type="string">cms_block_listing</argument>
                     <argument name="ui_component_route" xsi:type="string">cms/block</argument>
                     <argument name="acl_resource" xsi:type="string">Magento_Cms::block</argument>
+                    <argument name="save_acl_resource" xsi:type="string">Magento_Cms::block</argument>
+                    <argument name="delete_acl_resource" xsi:type="string">Magento_Cms::block</argument>
                 </arguments>
             </block>
         </referenceContainer>
