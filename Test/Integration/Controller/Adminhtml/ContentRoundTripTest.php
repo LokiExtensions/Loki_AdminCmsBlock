@@ -10,6 +10,7 @@ use Magento\Store\Model\StoreManagerInterface;
 use Magento\TestFramework\Fixture\AppArea;
 use Magento\TestFramework\Fixture\AppIsolation;
 use Magento\TestFramework\Fixture\DbIsolation;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[AppArea('adminhtml')]
 #[AppIsolation(true)]
@@ -39,6 +40,26 @@ class ContentRoundTripTest extends AbstractCmsMutationTestCase
             . '<p>PageBuilder &amp; {{config path="general/store_information/name"}}</p>'
             . '</div></div></div>'
         );
+    }
+
+    public static function editorContentProvider(): array
+    {
+        return [
+            'empty' => [''],
+            'unicode' => ['<p>Café 零</p>'],
+            'entities' => ['<p>&amp; &quot; &lt;b&gt;</p>'],
+            'newlines and comment' => ["<p>one</p>\n\n<!-- retained -->\n<p>two</p>"],
+            'repeated directives' => [str_repeat('{{store url="contact"}}', 5)],
+        ];
+    }
+
+    /**
+     * @dataProvider editorContentProvider
+     */
+    #[DataProvider('editorContentProvider')]
+    public function testStoredContentSurvivesTitleOnlySave(string $content): void
+    {
+        $this->assertTitleOnlyRoundTrip($content);
     }
 
     public function testDuplicatePreservesContentAndStoresButDisablesTheCopy(): void

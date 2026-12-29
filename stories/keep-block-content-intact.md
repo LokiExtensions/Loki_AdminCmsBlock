@@ -9,7 +9,7 @@
 ## Acceptance Criteria
 
 ### when-only-the-title-is-changed
-**Given** a block with HTML, directives, a media directive or Page Builder markup
+**Given** a block with HTML, directives, a media directive, Page Builder markup, Unicode, entities or comments
 **When** I change only the title and save
 **Then** the stored content is byte-identical.
 
@@ -17,7 +17,7 @@ Tests: `a title-only save keeps the HTML and directives byte-identical`,
 `a title-only save keeps the media directive byte-identical`,
 `a title-only save keeps the Page Builder markup byte-identical`,
 `testHtmlAndDirectivesSurviveTitleOnlySave`, `testPageBuilderMarkupSurvivesTitleOnlySave`,
-`testGeneratedEditorContentIsNotNormalizedByLokiTitleOnlySaves`
+`testStoredContentSurvivesTitleOnlySave`
 
 ### when-duplicating
 **Given** a block with such content
