@@ -14,3 +14,25 @@ bin/magento module:enable Loki_AdminCmsBlock
 
 ## Permissions
 The grid and form require the ACL resource `Magento_Cms::block`, like the core pages.
+
+## Compatibility
+
+Loki Admin Components 1.3.0 is the minimum for the UI-component-backed grid,
+form and URL rewriting used here. Versions 1.2.0 and 1.2.1 do not provide
+those adapters.
+
+The `^1.3` requirement only covers those adapters. It does not provide Magento
+editor parity: media gallery and upload, Insert Widget, Insert Variable and Page
+Builder editing are not available in the Loki form with the currently published
+versions of Loki Admin Components. The content field uses a plain TinyMCE editor
+without Magento's editor plugins.
+
+## Stable release requirement
+
+This module must not get a stable release before both of these are done:
+
+1. Loki Admin Components publishes a version with the shared Magento editor
+   integration.
+2. The `loki/magento2-admin-components` constraint in this module is raised to
+   that published version, and the pending editor scenarios in `stories/` are
+   verified against it.
