@@ -1,0 +1,184 @@
+import {expect, Page, test} from '@playwright/test';
+import {adminLogin, magento} from './helpers/admin';
+import {cleanupBlocks, createMarker, resetBookmarks} from './helpers/cms';
+import {getStoredBlock, openBlockForm, seedContentBlock} from './helpers/content';
+
+test.describe.configure({timeout: 120000});
+
+const directives = '<p>Widget {{widget type="Magento\\Catalog\\Block\\Product\\Widget\\NewWidget" display_type="all_products" products_count="5" template="product/widget/new/content/new_grid.phtml"}}</p>'
+    + '<p>Variable {{config path="general/store_information/name"}} {{customVar code=example}}</p>'
+    + '<p><img src="{{media url=wysiwyg/banner.jpg}}" alt="Banner"></p>';
+
+const pageBuilderContent = '<div data-content-type="row" data-appearance="contained" data-element="main">'
+    + '<div data-enable-parallax="0" data-parallax-speed="0.5" data-background-images="{}" data-element="inner">'
+    + '<div data-content-type="text" data-appearance="default" data-element="main"><p>Existing Page Builder text</p></div></div></div>';
+
+function setPageBuilder(enabled: boolean): void {
+    magento('magerun2', '--skip-root-check', '--no-interaction', 'config:store:set', 'cms/pagebuilder/enabled', enabled ? '1' : '0');
+    magento('magerun2', '--skip-root-check', '--no-interaction', 'cache:flush');
+}
+
+const editor = (page: Page) => page.locator('[data-native-editor]');
+const modal = (page: Page) => page.locator('.modal-slide._show, .modal-popup._show').last();
+
+async function open(page: Page, marker: string, content: string): Promise<string> {
+    const id = seedContentBlock(`${marker}-editor`, `${marker} editor`, content);
+    await openBlockForm(page, marker, id);
+    return id;
+}
+
+async function expectLoadedEditor(page: Page): Promise<void> {
+    await expect(editor(page).getByText('Loading editor...')).toBeHidden({timeout: 45000});
+    await expect(editor(page).getByText('The editor could not be loaded.')).toHaveCount(0);
+}
+
+async function save(page: Page): Promise<void> {
+    await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
+    await expect(page.getByText('You saved the block.')).toBeVisible({timeout: 45000});
+}
+
+async function showSource(page: Page) {
+    await editor(page).getByRole('button', {name: 'Show / Hide Editor'}).click();
+    const source = editor(page).locator('textarea').first();
+    await expect(source).toBeVisible();
+    return source;
+}
+
+let marker = '';
+let errors: string[] = [];
+
+test.beforeEach(async ({page}) => {
+    marker = createMarker();
+    errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    resetBookmarks();
+    await adminLogin(page);
+});
+
+test.afterEach(() => {
+    cleanupBlocks(marker);
+    resetBookmarks();
+});
+
+test.describe('Native editor with Page Builder', () => {
+    test.beforeAll(() => setPageBuilder(true));
+
+    test('the editor loads without script errors and offers Page Builder', async ({page}) => {
+        await open(page, marker, '<p>Plain</p>');
+        await expectLoadedEditor(page);
+        await expect(editor(page).getByRole('button', {name: 'Edit with Page Builder'})).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test('a title-only save keeps directives and Page Builder markup byte-identical', async ({page}) => {
+        const content = pageBuilderContent + directives;
+        const id = await open(page, marker, content);
+        await expectLoadedEditor(page);
+        await page.locator('.loki-form input[data-name="title"]').fill(`${marker} renamed`);
+        await save(page);
+        expect(getStoredBlock(marker, id).title).toBe(`${marker} renamed`);
+        expect(getStoredBlock(marker, id).content).toBe(content);
+    });
+
+    test('existing Page Builder content opens on the stage and survives saving', async ({page}) => {
+        const id = await open(page, marker, pageBuilderContent);
+        await expectLoadedEditor(page);
+        await editor(page).getByRole('button', {name: 'Edit with Page Builder'}).click();
+        await expect(page.locator('.pagebuilder-stage').getByText('Existing Page Builder text')).toBeVisible({timeout: 45000});
+        await page.locator('.pagebuilder-header .icon-admin-pagebuilder-fullscreen-exit, .pagebuilder-header button[title*="Close"], .pagebuilder-header .action-default').first().click();
+        await save(page);
+        const content = getStoredBlock(marker, id).content;
+        expect(content).toContain('data-content-type="row"');
+        expect(content).toContain('data-content-type="text"');
+        expect(content).toContain('Existing Page Builder text');
+    });
+});
+
+test.describe('Native editor without Page Builder', () => {
+    test.beforeAll(() => setPageBuilder(false));
+    test.afterAll(() => setPageBuilder(true));
+
+    test('the editor loads the native toolbar without script errors', async ({page}) => {
+        await open(page, marker, '<p>Plain</p>');
+        await expectLoadedEditor(page);
+        await expect(editor(page).locator('iframe')).toBeVisible();
+        await expect(editor(page).getByRole('button', {name: 'Show / Hide Editor'})).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test('a title-only save keeps the directives byte-identical', async ({page}) => {
+        const id = await open(page, marker, directives);
+        await expectLoadedEditor(page);
+        await page.locator('.loki-form input[data-name="title"]').fill(`${marker} renamed`);
+        await save(page);
+        expect(getStoredBlock(marker, id).content).toBe(directives);
+    });
+
+    test('edited source is saved and shown again after reload', async ({page}) => {
+        const id = await open(page, marker, '<p>Before</p>');
+        await expectLoadedEditor(page);
+        const source = await showSource(page);
+        await source.fill(directives);
+        await source.dispatchEvent('change');
+        await save(page);
+        expect(getStoredBlock(marker, id).content).toBe(directives);
+        await page.reload();
+        await expectLoadedEditor(page);
+        await expect(await showSource(page)).toHaveValue(directives);
+    });
+
+    test('text typed in the visual editor is saved', async ({page}) => {
+        const id = await open(page, marker, '<p>Before</p>');
+        await expectLoadedEditor(page);
+        const body = editor(page).frameLocator('iframe').locator('body');
+        await body.click();
+        await page.keyboard.press('Control+End');
+        await page.keyboard.type(' typed');
+        await save(page);
+        expect(getStoredBlock(marker, id).content).toBe('<p>Before typed</p>');
+    });
+
+    test('Insert Variable adds a variable directive', async ({page}) => {
+        const id = await open(page, marker, '<p>Before</p>');
+        await expectLoadedEditor(page);
+        const source = await showSource(page);
+        await editor(page).getByRole('button', {name: 'Insert Variable...'}).click();
+        await modal(page).locator('tbody tr.data-row input[type="radio"], tbody tr.data-row input[type="checkbox"]').first().check({timeout: 45000});
+        await modal(page).getByRole('button', {name: 'Insert Variable'}).click();
+        await expect(source).toHaveValue(/\{\{(config|customVar) /);
+        await save(page);
+        expect(getStoredBlock(marker, id).content).toMatch(/\{\{(config|customVar) /);
+    });
+
+    test('Insert Widget adds a widget directive', async ({page}) => {
+        const id = await open(page, marker, '<p>Before</p>');
+        await expectLoadedEditor(page);
+        const source = await showSource(page);
+        await editor(page).getByRole('button', {name: 'Insert Widget...'}).click();
+        await modal(page).locator('select[name="widget_type"]').selectOption({label: 'Catalog New Products List'}, {timeout: 45000});
+        await expect(modal(page).locator('[name="parameters[products_count]"]')).toBeVisible({timeout: 45000});
+        await modal(page).getByRole('button', {name: 'Insert Widget'}).click();
+        await expect(source).toHaveValue(/\{\{widget type=/, {timeout: 45000});
+        await save(page);
+        expect(getStoredBlock(marker, id).content).toContain('{{widget type="Magento\\Catalog\\Block\\Product\\Widget\\NewWidget"');
+    });
+
+    test('Insert Image uploads to the media gallery and adds a media directive', async ({page}) => {
+        const id = await open(page, marker, '<p>Before</p>');
+        await expectLoadedEditor(page);
+        const source = await showSource(page);
+        await editor(page).getByRole('button', {name: 'Insert Image...'}).click();
+        await expect(modal(page).getByText('Upload Image').first()).toBeVisible({timeout: 45000});
+        await modal(page).locator('input[type="file"]').first().setInputFiles({
+            name: `${marker}.png`,
+            mimeType: 'image/png',
+            buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+        });
+        await expect(modal(page).getByText(marker).first()).toBeVisible({timeout: 45000});
+        await modal(page).getByText(marker).first().click();
+        await modal(page).getByRole('button', {name: 'Add Selected'}).click();
+        await expect(source).toHaveValue(/\{\{media url=/, {timeout: 45000});
+        await save(page);
+        expect(getStoredBlock(marker, id).content).toContain('{{media url=');
+    });
+});
