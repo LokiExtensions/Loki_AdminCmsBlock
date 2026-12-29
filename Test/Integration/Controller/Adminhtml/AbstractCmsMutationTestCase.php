@@ -5,10 +5,12 @@ namespace Loki\AdminCmsBlock\Test\Integration\Controller\Adminhtml;
 use DOMDocument;
 use DOMXPath;
 use Loki\AdminComponents\UiComponent\FormDefinitionProvider;
+use Magento\Backend\Model\UrlInterface;
 use Magento\Cms\Api\BlockRepositoryInterface;
 use Magento\Cms\Model\Block;
 use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\Data\Form\FormKey;
+use Magento\Framework\Message\ManagerInterface;
 use Magento\TestFramework\TestCase\AbstractBackendController;
 
 abstract class AbstractCmsMutationTestCase extends AbstractBackendController
@@ -28,7 +30,7 @@ abstract class AbstractCmsMutationTestCase extends AbstractBackendController
     }
 
     /**
-     * Reset the route of the previous dispatch, so that every dispatch is routed again
+     * Reset the route of the previous dispatch and keep secret keys off for URL instances created since setUp()
      */
     public function dispatch($uri)
     {
@@ -39,6 +41,7 @@ abstract class AbstractCmsMutationTestCase extends AbstractBackendController
         $request->setControllerName(null);
         $request->setActionName(null);
         $request->setPathInfo('/' . ltrim($path, '/'));
+        $this->_objectManager->get(UrlInterface::class)->turnOffSecretKey();
         parent::dispatch($uri);
     }
 
@@ -121,5 +124,6 @@ abstract class AbstractCmsMutationTestCase extends AbstractBackendController
         $this->getResponse()->clearBody();
         $this->getResponse()->clearHeaders();
         $this->getResponse()->setHttpResponseCode(200);
+        $this->_objectManager->get(ManagerInterface::class)->getMessages(true);
     }
 }

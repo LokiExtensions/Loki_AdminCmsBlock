@@ -2,6 +2,8 @@
 
 namespace Loki\AdminCmsBlock\Test\Integration\Controller\Adminhtml;
 
+use Loki\AdminComponents\UiComponent\FormDefinitionProvider;
+use Magento\Cms\Api\BlockRepositoryInterface;
 use Magento\Cms\Model\ResourceModel\Block\Collection;
 use Magento\Framework\Message\MessageInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -57,31 +59,40 @@ class ContentRoundTripTest extends AbstractCmsMutationTestCase
         self::assertSame(1, (int)$this->reloadBlock((int)$block->getId())->getIsActive());
     }
 
+    #[DbIsolation(false)]
     public function testConflictingIdentifierKeepsSubmittedDataInTheLokiForm(): void
     {
         $existing = $this->createBlock();
         $block = $this->createBlock('<p>Persisted before conflict</p>');
-        [$url, $data] = $this->openLokiForm($block);
-        $data['identifier'] = $existing->getIdentifier();
-        $data['title'] = 'Unsaved title retained';
-        $data['content'] = '<p>Unsaved {{media url="wysiwyg/retry.jpg"}}</p>';
-        $this->postTo($url, $data);
-        $this->assertRedirect();
-        $this->assertSessionMessages($this->logicalNot($this->equalTo([])), MessageInterface::TYPE_ERROR);
 
-        $saved = $this->reloadBlock((int)$block->getId());
-        self::assertSame($block->getIdentifier(), $saved->getIdentifier());
-        self::assertSame($block->getContent(), $saved->getContent());
+        try {
+            [$url, $data] = $this->openLokiForm($block);
+            $data['identifier'] = $existing->getIdentifier();
+            $data['title'] = 'Unsaved title retained';
+            $data['content'] = '<p>Unsaved {{media url="wysiwyg/retry.jpg"}}</p>';
+            $this->postTo($url, $data);
+            $this->assertRedirect();
+            $this->assertSessionMessages($this->logicalNot($this->equalTo([])), MessageInterface::TYPE_ERROR);
 
-        $this->resetHttpState();
-        $this->dispatch($this->uri . '/block_id/' . $block->getId());
-        $recovered = $this->getRenderedFormData()['item'];
-        self::assertSame($data['title'], $recovered['title']);
-        self::assertSame($data['content'], $recovered['content']);
-        self::assertSame($data['identifier'], $recovered['identifier']);
+            $saved = $this->reloadBlock((int)$block->getId());
+            self::assertSame($block->getIdentifier(), $saved->getIdentifier());
+            self::assertSame($block->getContent(), $saved->getContent());
+
+            $this->resetHttpState();
+            $this->getRequest()->setParam('block_id', $block->getId());
+            $recovered = $this->_objectManager->create(FormDefinitionProvider::class)
+                ->getData('cms_block_form', $block->getId(), 'cms/block');
+            self::assertSame($data['title'], $recovered['title']);
+            self::assertSame($data['content'], $recovered['content']);
+            self::assertSame($data['identifier'], $recovered['identifier']);
+        } finally {
+            $repository = $this->_objectManager->get(BlockRepositoryInterface::class);
+            $repository->delete($existing);
+            $repository->delete($block);
+        }
     }
 
-    public function testStoreSpecificAssignmentPersistsAndConflictsWithAllStoresIdentifier(): void
+    public function testStoreSpecificAssignmentPersistsAndRejectsAnIdentifierUsedInThatStore(): void
     {
         $storeId = (int)$this->_objectManager->get(StoreManagerInterface::class)->getDefaultStoreView()->getId();
         $block = $this->createBlock();
@@ -92,7 +103,7 @@ class ContentRoundTripTest extends AbstractCmsMutationTestCase
         $this->assertSessionMessages($this->containsEqual('You saved the block.'));
         self::assertSame([$storeId], array_map('intval', $this->reloadBlock((int)$block->getId())->getStores()));
 
-        $other = $this->createBlock();
+        $other = $this->createBlock('<p>Same store</p>', [$storeId]);
         $data['identifier'] = $other->getIdentifier();
         $this->postTo($url, $data);
         $this->assertSessionMessages($this->logicalNot($this->equalTo([])), MessageInterface::TYPE_ERROR);

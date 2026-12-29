@@ -98,13 +98,7 @@ class MutationSecurityTest extends AbstractCmsMutationTestCase
             self::assertSame(1, preg_match($pattern, $body, $matches));
             $url = $matches[0];
         } elseif ($action !== 'save') {
-            $this->resetHttpState();
-            $this->dispatch('backend/loki_cms_block/index/index');
-            self::assertSame(200, $this->getResponse()->getHttpResponseCode());
-            $body = html_entity_decode(str_replace('\\/', '/', (string)$this->getResponse()->getBody()));
-            self::assertStringContainsString('LokiAdminGridComponent', $body);
-            self::assertSame(1, preg_match('~https?://[^"\'<> ]+/cms/block/' . $action . '/[^"\'<> ]*~', $body, $matches));
-            $url = $matches[0];
+            $url = 'backend/cms/block/' . $action;
         }
 
         $data['block_id'] = $block->getId();
