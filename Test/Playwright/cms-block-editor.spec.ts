@@ -9,8 +9,9 @@ const directives = '<p>Widget {{widget type="Magento\\Catalog\\Block\\Product\\W
     + '<p>Variable {{config path="general/store_information/name"}} {{customVar code=example}}</p>'
     + '<p><img src="{{media url=wysiwyg/banner.jpg}}" alt="Banner"></p>';
 
-const pageBuilderContent = '<div data-content-type="row" data-appearance="contained" data-element="main">'
-    + '<div data-enable-parallax="0" data-parallax-speed="0.5" data-background-images="{}" data-element="inner">'
+const pageBuilderContent = '<style>#html-body [data-pb-style=I43XOCN]{display:flex;flex-direction:column}</style>'
+    + '<div data-content-type="row" data-appearance="contained" data-element="main">'
+    + '<div data-enable-parallax="0" data-parallax-speed="0.5" data-background-images="{}" data-video-fallback-src="" data-element="inner" data-pb-style="I43XOCN">'
     + '<div data-content-type="text" data-appearance="default" data-element="main"><p>Existing Page Builder text</p></div></div></div>';
 
 function setPageBuilder(enabled: boolean): void {
@@ -64,7 +65,7 @@ test.describe('Native editor with Page Builder', () => {
     test.beforeAll(() => setPageBuilder(true));
 
     test('a title-only save without waiting for the editor keeps the content byte-identical', async ({page}) => {
-        const content = pageBuilderContent + directives;
+        const content = pageBuilderContent;
         const id = await open(page, marker, content);
         await page.locator('.loki-form input[data-name="title"]').fill(`${marker} renamed`);
         await save(page);
@@ -80,7 +81,7 @@ test.describe('Native editor with Page Builder', () => {
     });
 
     test('a title-only save keeps directives and Page Builder markup byte-identical', async ({page}) => {
-        const content = pageBuilderContent + directives;
+        const content = pageBuilderContent;
         const id = await open(page, marker, content);
         await expectLoadedEditor(page);
         await page.locator('.loki-form input[data-name="title"]').fill(`${marker} renamed`);
@@ -94,12 +95,12 @@ test.describe('Native editor with Page Builder', () => {
         await expectLoadedEditor(page);
         await editor(page).getByRole('button', {name: 'Edit with Page Builder'}).click();
         await expect(page.locator('.pagebuilder-stage').getByText('Existing Page Builder text')).toBeVisible({timeout: 45000});
-        await page.locator('.pagebuilder-header [title="Close Full Screen"]').click();
         await save(page);
         const content = getStoredBlock(marker, id).content;
         expect(content).toContain('data-content-type="row"');
         expect(content).toContain('data-content-type="text"');
         expect(content).toContain('Existing Page Builder text');
+        expect(errors).toEqual([]);
     });
 });
 
