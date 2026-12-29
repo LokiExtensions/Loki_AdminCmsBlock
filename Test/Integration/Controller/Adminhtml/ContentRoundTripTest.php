@@ -23,7 +23,7 @@ class ContentRoundTripTest extends AbstractCmsMutationTestCase
             . '{{config path="general/store_information/name"}}'
             . '<a href="{{store url=\'sale\'}}">Sale</a>'
             . '<img src="{{media url=\'wysiwyg/banner.jpg\'}}" alt="Banner">'
-            . '{{widget type="Magento\Cms\Block\Widget\Block" block_id="1"}}</p></section>'
+            . '{{widget type="Magento\Cms\Block\Widget\Block" block_id="999999999"}}</p></section>'
         );
     }
 
