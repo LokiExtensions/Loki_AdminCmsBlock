@@ -3,7 +3,7 @@ import {adminLogin, magento} from './helpers/admin';
 import {cleanupBlocks, createMarker, resetBookmarks} from './helpers/cms';
 import {getStoredBlock, openBlockForm, seedContentBlock} from './helpers/content';
 
-test.describe.configure({timeout: 120000});
+test.describe.configure({timeout: 120000, retries: 0});
 
 const directives = '<p>Widget {{widget type="Magento\\Catalog\\Block\\Product\\Widget\\NewWidget" display_type="all_products" products_count="5" template="product/widget/new/content/new_grid.phtml"}}</p>'
     + '<p>Variable {{config path="general/store_information/name"}} {{customVar code=example}}</p>'
@@ -63,6 +63,15 @@ test.afterEach(() => {
 test.describe('Native editor with Page Builder', () => {
     test.beforeAll(() => setPageBuilder(true));
 
+    test('a title-only save without waiting for the editor keeps the content byte-identical', async ({page}) => {
+        const content = pageBuilderContent + directives;
+        const id = await open(page, marker, content);
+        await page.locator('.loki-form input[data-name="title"]').fill(`${marker} renamed`);
+        await save(page);
+        expect(getStoredBlock(marker, id).title).toBe(`${marker} renamed`);
+        expect(getStoredBlock(marker, id).content).toBe(content);
+    });
+
     test('the editor loads without script errors and offers Page Builder', async ({page}) => {
         await open(page, marker, '<p>Plain</p>');
         await expectLoadedEditor(page);
@@ -85,7 +94,7 @@ test.describe('Native editor with Page Builder', () => {
         await expectLoadedEditor(page);
         await editor(page).getByRole('button', {name: 'Edit with Page Builder'}).click();
         await expect(page.locator('.pagebuilder-stage').getByText('Existing Page Builder text')).toBeVisible({timeout: 45000});
-        await page.locator('.pagebuilder-header .icon-admin-pagebuilder-fullscreen-exit, .pagebuilder-header button[title*="Close"], .pagebuilder-header .action-default').first().click();
+        await page.locator('.pagebuilder-header [title="Close Full Screen"]').click();
         await save(page);
         const content = getStoredBlock(marker, id).content;
         expect(content).toContain('data-content-type="row"');
@@ -163,22 +172,42 @@ test.describe('Native editor without Page Builder', () => {
         expect(getStoredBlock(marker, id).content).toContain('{{widget type="Magento\\Catalog\\Block\\Product\\Widget\\NewWidget"');
     });
 
-    test('Insert Image uploads to the media gallery and adds a media directive', async ({page}) => {
-        const id = await open(page, marker, '<p>Before</p>');
+    test('an image uploaded in the media gallery appears in it', async ({page}) => {
+        const name = createMarker();
+        await open(page, marker, '<p>Before</p>');
         await expectLoadedEditor(page);
-        const source = await showSource(page);
+        await showSource(page);
         await editor(page).getByRole('button', {name: 'Insert Image...'}).click();
         await expect(modal(page).getByText('Upload Image').first()).toBeVisible({timeout: 45000});
         await modal(page).locator('input[type="file"]').first().setInputFiles({
-            name: `${marker}.png`,
+            name: `${name}.png`,
             mimeType: 'image/png',
             buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
         });
-        await expect(modal(page).getByText(marker).first()).toBeVisible({timeout: 45000});
-        await modal(page).getByText(marker).first().click();
-        await modal(page).getByRole('button', {name: 'Add Selected'}).click();
-        await expect(source).toHaveValue(/\{\{media url=/, {timeout: 45000});
-        await save(page);
-        expect(getStoredBlock(marker, id).content).toContain('{{media url=');
+        try {
+            await expect(modal(page).locator(`img[src*="${name}"]`)).toBeVisible({timeout: 30000});
+        } finally {
+            magento('sh', '-c', `rm -f pub/media/wysiwyg/${name}.png`);
+        }
+    });
+
+    test('Insert Image selects a gallery image and adds a media directive', async ({page}) => {
+        const name = createMarker();
+        magento('sh', '-c', `echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base64 -d > pub/media/wysiwyg/${name}.png`);
+        magento('php', 'bin/magento', 'media-gallery:sync');
+        try {
+            const id = await open(page, marker, '<p>Before</p>');
+            await expectLoadedEditor(page);
+            const source = await showSource(page);
+            await editor(page).getByRole('button', {name: 'Insert Image...'}).click();
+            await modal(page).locator(`img[src*="${name}"]`).click({timeout: 45000});
+            await modal(page).getByRole('button', {name: 'Add Selected'}).click();
+            await expect(source).toHaveValue(new RegExp(`\\{\\{media url=[^}]*${name}`), {timeout: 45000});
+            await save(page);
+            expect(getStoredBlock(marker, id).content).toContain(`wysiwyg/${name}.png`);
+        } finally {
+            magento('sh', '-c', `rm -f pub/media/wysiwyg/${name}.png`);
+            magento('php', 'bin/magento', 'media-gallery:sync');
+        }
     });
 });
