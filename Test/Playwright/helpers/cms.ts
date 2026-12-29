@@ -1,6 +1,6 @@
 import {expect, Locator, Page} from '@playwright/test';
 import {randomBytes} from 'node:crypto';
-import {sql} from './admin';
+import {adminUsername, sql} from './admin';
 
 export function createMarker(): string {
     return 'lokiqa' + randomBytes(5).toString('hex').replace(/[0-9]/g, c => 'ghijklmnop'[Number(c)]);
@@ -32,8 +32,13 @@ export function cleanupBlocks(marker: string): void {
     sql(`DELETE FROM cms_block WHERE identifier LIKE '${marker}-%' OR title LIKE '${marker}%'`);
 }
 
+export function sqlString(value: string): string {
+    return value === '' ? "''" : `CONVERT(0x${Buffer.from(value, 'utf8').toString('hex')} USING utf8mb4)`;
+}
+
 export function resetBookmarks(): void {
-    sql(`DELETE FROM ui_bookmark WHERE namespace = 'cms_block_listing'`);
+    sql(`DELETE ui_bookmark FROM ui_bookmark JOIN admin_user ON admin_user.user_id = ui_bookmark.user_id`
+        + ` WHERE ui_bookmark.namespace = 'cms_block_listing' AND admin_user.username = ${sqlString(adminUsername)}`);
 }
 
 export function lokiGrid(page: Page): Locator {

@@ -1,0 +1,50 @@
+import {expect, Page} from '@playwright/test';
+import {gotoMenuLink, sql} from './admin';
+import {lokiGrid, lokiSearch, sqlString, waitForLokiForm, waitForLokiGrid} from './cms';
+
+export type StoredBlock = {id: string, title: string, identifier: string, content: string, stores: string[]};
+
+function dataRows(output: string): string[][] {
+    return output.split('\n').filter(row => /^\d+(\t|$)/.test(row)).map(row => row.split('\t'));
+}
+
+export function seedContentBlock(identifier: string, title: string, content: string, storeId = 0): string {
+    sql(`INSERT INTO cms_block (title, identifier, is_active, content)`
+        + ` VALUES (${sqlString(title)}, ${sqlString(identifier)}, 1, ${sqlString(content)})`);
+    const id = dataRows(sql(`SELECT MAX(block_id) FROM cms_block WHERE identifier = ${sqlString(identifier)}`))[0][0];
+    sql(`INSERT INTO cms_block_store (block_id, store_id) VALUES (${id}, ${storeId})`);
+    return id;
+}
+
+export function getStoredBlocks(marker: string): StoredBlock[] {
+    const rows = dataRows(sql(`SELECT block_id, HEX(title), HEX(identifier), HEX(content) FROM cms_block`
+        + ` WHERE identifier LIKE '${marker}-%' ORDER BY block_id`));
+    const decode = (hex: string) => Buffer.from(hex || '', 'hex').toString('utf8');
+    return rows.map(([id, title, identifier, content]) => ({
+        id,
+        title: decode(title),
+        identifier: decode(identifier),
+        content: decode(content),
+        stores: dataRows(sql(`SELECT store_id FROM cms_block_store WHERE block_id = ${id} ORDER BY store_id`)).map(row => row[0]),
+    }));
+}
+
+export function getStoredBlock(marker: string, id: string): StoredBlock {
+    const block = getStoredBlocks(marker).find(candidate => candidate.id === id);
+    expect(block).toBeTruthy();
+    return block!;
+}
+
+export async function openBlockForm(page: Page, marker: string, id: string): Promise<void> {
+    await gotoMenuLink(page, 'loki_cms_block/index/index/');
+    await waitForLokiGrid(page);
+    await lokiSearch(page, marker);
+    await lokiGrid(page).locator(`tr[data-item-id="${id}"] [data-action="edit"] a`).click();
+    await expect(page).toHaveURL(new RegExp(`/loki_cms_block/index/form/block_id/${id}/`));
+    await waitForLokiForm(page);
+    await expect(page.locator('.loki-form input[data-name="title"]')).not.toHaveValue('');
+}
+
+export async function waitForEditor(page: Page): Promise<void> {
+    await expect(page.locator('.loki-form iframe')).toBeVisible({timeout: 30000});
+}
