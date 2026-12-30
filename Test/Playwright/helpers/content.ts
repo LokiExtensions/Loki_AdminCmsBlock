@@ -50,7 +50,13 @@ export async function openBlockForm(page: Page, marker: string, id: string): Pro
 }
 
 export async function waitForEditor(page: Page): Promise<void> {
-    await expect(page.locator('.loki-form iframe')).toBeVisible({timeout: 30000});
+    const nativeEditor = page.locator('.loki-form [data-native-editor]');
+    await expect(page.locator('.loki-form [data-native-editor], .loki-form iframe').first()).toBeAttached({timeout: 30000});
+    if (await nativeEditor.count()) {
+        await expect(nativeEditor.getByText('Loading editor...')).toBeHidden({timeout: 45000});
+        await expect(nativeEditor.getByText('The editor could not be loaded.')).toHaveCount(0);
+        return;
+    }
     const body = page.frameLocator('.loki-form iframe').locator('body');
     await expect.poll(() => body.evaluate(element => element.textContent!.trim() !== '' || !!element.querySelector('img'))).toBe(true);
 }
