@@ -116,7 +116,7 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
         await form(page).locator('input[data-name="identifier"]').fill(`${marker}-empty`);
         await form(page).getByRole('button', {name: 'Save', exact: true}).click();
 
-        await expect(page.getByText('You saved the block.')).toBeVisible({timeout: 30000});
+        await expect(page).toHaveURL(/\/loki_cms_block\/index\/form\/block_id\/\d+\//, {timeout: 30000});
         const block = getStoredBlocks(marker).find(candidate => candidate.identifier === `${marker}-empty`);
         expect(block?.content).toBe('');
     });
