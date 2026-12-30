@@ -1,16 +1,16 @@
 %title: Use the Magento editor tools
-%status: pending
+%status: complete
 ---
 
 **As a** content administrator,
 **I want to** use the Magento editor tools in the Loki form,
 **So that** I do not have to switch to the core form.
 
-These scenarios use the native editor of Loki Admin Components (1.5.0 or later).
-They were verified in a browser on Mage-OS with Page Builder enabled and
-disabled, against Loki Admin Components 1.6.0 plus its unreleased fix for
-saving optional empty editors. The story stays pending: editing text on the
-Page Builder stage is not reliably saved yet.
+These scenarios use the native editor of Loki Admin Components. They were
+verified in a browser on Mage-OS with Page Builder enabled and disabled, against
+the Loki Admin Components revision that contains the fixes for saving optional
+empty editors, saving while the editor loads and saving after typing on the
+Page Builder stage. Those fixes are published after 1.6.1.
 
 ## Acceptance Criteria
 
@@ -57,13 +57,12 @@ Test: `Insert Variable adds a variable directive`
 **When** I open existing content, edit the text of a text element on the stage and save
 **Then** the stored content contains the edit.
 
-Opening existing Page Builder content and saving it unchanged is verified. Test:
-`existing Page Builder content opens on the stage and survives saving`
+Tests: `existing Page Builder content opens on the stage and survives saving`,
+`text edited on the Page Builder stage is saved`
 
-Not met reliably: saving after editing text on the stage is sometimes refused
-with `Please correct the field "Content" before saving.` (passed in about half of
-the runs on 1.6.0). Test: `text edited on the Page Builder stage is saved`.
-As in the core form, saving immediately after typing can also lose the last change.
+As in the core form, saving immediately after typing without a pause is not
+covered. Opening the stage can log a Page Builder script error in the Loki form
+that the core form does not show; the stage still works and saving is not affected.
 
 ### when-saving-while-the-editor-loads
 **Given** a block with Page Builder content
