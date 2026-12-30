@@ -1,7 +1,8 @@
 import {expect, Page, test} from '@playwright/test';
 import {adminLogin, gotoMenuLink, sql} from './helpers/admin';
 import {cleanupBlocks, createMarker, getBlockStates, lokiGrid, resetBookmarks, seedBlocks, waitForLokiForm, waitForLokiGrid} from './helpers/cms';
-import {openBlockForm} from './helpers/content';
+import {fillEditor, getStoredBlocks, openBlockForm} from './helpers/content';
+import {overrideConfig} from './helpers/config';
 
 test.describe.configure({mode: 'serial'});
 
@@ -79,21 +80,31 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
     });
 
     test('a new block is saved via the "Add New Page" button', async ({page}) => {
-        await gotoMenuLink(page, 'loki_cms_block/index/index/');
-        await waitForLokiGrid(page);
-        await lokiGrid(page).getByRole('button', {name: 'Add New Block'}).click();
-        await expect(page).toHaveURL(/\/loki_cms_block\/index\/form\//);
-        await waitForLokiForm(page);
+        const restoreConfig = overrideConfig('cms/pagebuilder/enabled', '0');
+        try {
+            await gotoMenuLink(page, 'loki_cms_block/index/index/');
+            await waitForLokiGrid(page);
+            await lokiGrid(page).getByRole('button', {name: 'Add New Block'}).click();
+            await expect(page).toHaveURL(/\/loki_cms_block\/index\/form\//);
+            await waitForLokiForm(page);
 
-        await form(page).locator('input[data-name="title"]').fill(`${marker} new`);
-        await form(page).locator('input[data-name="identifier"]').fill(`${marker}-new`);
-        await form(page).locator('.action-toggle').click();
-        await form(page).getByText('Save & Close', {exact: true}).click();
+            await form(page).locator('input[data-name="title"]').fill(`${marker} new`);
+            await form(page).locator('input[data-name="identifier"]').fill(`${marker}-new`);
+            await fillEditor(page, `${marker} content`);
+            await form(page).locator('.action-toggle').click();
+            await form(page).getByText('Save & Close', {exact: true}).click();
 
-        await expect(page.getByText('You saved the block.')).toBeVisible();
-        await expect(page).toHaveURL(/\/loki_cms_block\/index\/index\//);
-        const states = Object.values(getBlockStates(marker));
-        expect(states.map(state => state.title)).toContain(`${marker} new`);
+            await expect(page.getByText('You saved the block.')).toBeVisible();
+            await expect(page).toHaveURL(/\/loki_cms_block\/index\/index\//);
+            const block = getStoredBlocks(marker).find(candidate => candidate.identifier === `${marker}-new`);
+            expect(block).toEqual(expect.objectContaining({
+                title: `${marker} new`,
+                identifier: `${marker}-new`,
+                content: `${marker} content`,
+            }));
+        } finally {
+            restoreConfig();
+        }
     });
 
     test('a required field blocks saving', async ({page}) => {
