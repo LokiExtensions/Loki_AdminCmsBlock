@@ -83,10 +83,9 @@ test.describe('Native editor with Page Builder', () => {
         await page.locator('.loki-form input[data-name="title"]').fill(`${marker} renamed`);
         await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
 
-        const saved = page.getByText('You saved the block.');
         const rejected = page.getByText('Please correct the field "Content" before saving.');
         await expect(async () => {
-            expect(await saved.isVisible() || await rejected.isVisible()).toBe(true);
+            expect(await rejected.isVisible() || getStoredBlock(marker, id).title === `${marker} renamed`).toBe(true);
         }).toPass({timeout: 45000});
         if (await rejected.isVisible()) {
             expect(getStoredBlock(marker, id).title).toBe(`${marker} early`);
