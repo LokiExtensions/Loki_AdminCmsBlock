@@ -106,6 +106,28 @@ test.describe('Native editor with Page Builder', () => {
         expect(content).toContain('Existing Page Builder text');
         expect(errors).toEqual([]);
     });
+
+    test('text edited on the Page Builder stage is saved', async ({page}) => {
+        const id = await open(page, marker, pageBuilderContent);
+        await expectLoadedEditor(page);
+        await editor(page).getByRole('button', {name: 'Edit with Page Builder'}).click();
+        const text = page.locator('.pagebuilder-stage').getByText('Existing Page Builder text');
+        await expect(text).toBeVisible({timeout: 45000});
+        await text.click();
+        await expect(page.locator('.pagebuilder-stage [contenteditable="true"]').first()).toBeVisible({timeout: 30000});
+        await text.click();
+        await page.keyboard.press('End');
+        await page.keyboard.type(' edited');
+        await expect(page.locator('.pagebuilder-stage').getByText('Existing Page Builder text edited')).toBeVisible();
+        await page.waitForTimeout(8000);
+        const closeFullScreen = page.locator('.pagebuilder-header [title="Close Full Screen"]');
+        if (await closeFullScreen.isVisible()) {
+            await closeFullScreen.click();
+        }
+        await save(page);
+        expect(getStoredBlock(marker, id).content).toContain('<p>Existing Page Builder text edited</p>');
+        expect(errors).toEqual([]);
+    });
 });
 
 test.describe('Native editor without Page Builder', () => {
