@@ -2,7 +2,7 @@ import {expect, Page, test} from '@playwright/test';
 import {adminLogin, gotoMenuLink, sql} from './helpers/admin';
 import {cleanupBlocks, createMarker, getBlockStates, lokiGrid, resetBookmarks, seedBlocks, waitForLokiForm, waitForLokiGrid} from './helpers/cms';
 import {fillEditor, getStoredBlocks, openBlockForm} from './helpers/content';
-import {overrideConfig} from './helpers/config';
+import {overridePageBuilder} from './helpers/config';
 
 test.describe.configure({mode: 'serial'});
 
@@ -80,7 +80,7 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
     });
 
     test('a new block is saved via the "Add New Page" button', async ({page}) => {
-        const restoreConfig = overrideConfig('cms/pagebuilder/enabled', '0');
+        const restoreConfig = await overridePageBuilder(page, '0');
         try {
             await gotoMenuLink(page, 'loki_cms_block/index/index/');
             await waitForLokiGrid(page);
@@ -103,7 +103,7 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
                 content: `${marker} content`,
             }));
         } finally {
-            restoreConfig();
+            await restoreConfig();
         }
     });
 

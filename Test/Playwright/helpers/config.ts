@@ -1,22 +1,46 @@
-import {magento, sql} from './admin';
+import {expect, Page} from '@playwright/test';
+import {gotoMenuLink, sql} from './admin';
 
-export function overrideConfig(path: string, value: string): () => void {
-    const previous = sql(`SELECT CONCAT('value:', value) FROM core_config_data WHERE scope = 'default' AND scope_id = 0 AND path = '${path}'`)
+const path = 'cms/pagebuilder/enabled';
+
+function storedValue(): string | undefined {
+    return sql(`SELECT CONCAT('value:', value) FROM core_config_data WHERE scope = 'default' AND scope_id = 0 AND path = '${path}'`)
         .split('\n').find(row => row.startsWith('value:'))?.slice(6).trim();
-    const restore = () => {
-        sql(previous === undefined
-            ? `DELETE FROM core_config_data WHERE scope = 'default' AND scope_id = 0 AND path = '${path}'`
-            : `UPDATE core_config_data SET value = '${previous}' WHERE scope = 'default' AND scope_id = 0 AND path = '${path}'`);
-        magento('bin/magento', 'cache:clean', 'config', 'full_page', 'block_html');
-    };
+}
 
-    try {
-        sql(`INSERT INTO core_config_data (scope, scope_id, path, value) VALUES ('default', 0, '${path}', '${value}') ON DUPLICATE KEY UPDATE value = '${value}'`);
-        magento('bin/magento', 'cache:clean', 'config', 'full_page', 'block_html');
-    } catch (error) {
-        restore();
-        throw error;
+async function savePageBuilder(page: Page, value: string | undefined): Promise<void> {
+    await gotoMenuLink(page, 'admin/system_config/');
+    await gotoMenuLink(page, 'admin/system_config/edit/section/cms/');
+
+    const select = page.locator('#cms_pagebuilder_enabled');
+    if (!await select.isVisible()) {
+        await page.locator('#cms_pagebuilder-head').click();
+    }
+    await expect(select).toBeVisible();
+
+    const inherit = page.locator('#cms_pagebuilder_enabled_inherit');
+    if (value === undefined) {
+        await inherit.check();
+    } else {
+        if (await inherit.isChecked()) {
+            await inherit.uncheck();
+        }
+        await select.selectOption(value);
     }
 
-    return restore;
+    if (value === '0') {
+        const dialog = page.locator('.modal-popup._show');
+        await dialog.getByRole('button', {name: 'Turn Off'}).click();
+        await expect(dialog).toBeHidden();
+    }
+
+    await page.locator('#save').click();
+    await expect(page.getByText('You saved the configuration.')).toBeVisible();
+}
+
+export async function overridePageBuilder(page: Page, value: string): Promise<() => Promise<void>> {
+    const previous = storedValue();
+    await savePageBuilder(page, value);
+
+    return () => savePageBuilder(page, previous);
 }
