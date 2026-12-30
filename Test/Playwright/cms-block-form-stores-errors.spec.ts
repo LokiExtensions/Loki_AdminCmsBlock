@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test';
 import {adminLogin} from './helpers/admin';
 import {cleanupBlocks, createMarker, resetBookmarks} from './helpers/cms';
-import {getStoredBlock, getStoreViewIds, openBlockForm, seedContentBlock, waitForEditor} from './helpers/content';
+import {getStoredBlock, getStoreViewIds, openBlockForm, seedContentBlock} from './helpers/content';
 
 test.describe.configure({mode: 'serial'});
 
@@ -24,7 +24,6 @@ test.describe('Loki CMS block form stores and save errors', () => {
         const storeIds = getStoreViewIds();
         test.skip(storeIds.length < 2, 'Needs at least two store views');
         await openBlockForm(page, marker, id);
-        await waitForEditor(page);
         await page.locator('.loki-form select[data-name="store_id"]').selectOption(storeIds);
         await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
 
@@ -37,7 +36,6 @@ test.describe('Loki CMS block form stores and save errors', () => {
         seedContentBlock(`${marker}-taken`, `${marker} taken`, '<p>Taken</p>');
         const id = seedContentBlock(`${marker}-own`, `${marker} own`, '<p>Own</p>');
         await openBlockForm(page, marker, id);
-        await waitForEditor(page);
         await page.locator('.loki-form input[data-name="title"]').fill(`${marker} unsaved`);
         await page.locator('.loki-form input[data-name="identifier"]').fill(`${marker}-taken`);
         await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();

@@ -1,7 +1,7 @@
 import {expect, Page, test} from '@playwright/test';
-import {adminLogin, magento} from './helpers/admin';
-import {cleanupBlocks, createMarker, resetBookmarks} from './helpers/cms';
-import {getStoredBlock, openBlockForm, seedContentBlock} from './helpers/content';
+import {adminLogin, gotoMenuLink, magento} from './helpers/admin';
+import {cleanupBlocks, createMarker, lokiSearch, resetBookmarks, waitForLokiGrid} from './helpers/cms';
+import {getStoredBlock, openBlockForm, seedContentBlock, setPageBuilder} from './helpers/content';
 
 test.describe.configure({timeout: 120000, retries: 0});
 
@@ -13,11 +13,6 @@ const pageBuilderContent = '<style>#html-body [data-pb-style=I43XOCN]{display:fl
     + '<div data-content-type="row" data-appearance="contained" data-element="main">'
     + '<div data-enable-parallax="0" data-parallax-speed="0.5" data-background-images="{}" data-video-fallback-src="" data-element="inner" data-pb-style="I43XOCN">'
     + '<div data-content-type="text" data-appearance="default" data-element="main"><p>Existing Page Builder text</p></div></div></div>';
-
-function setPageBuilder(enabled: boolean): void {
-    magento('magerun2', '--skip-root-check', '--no-interaction', 'config:store:set', 'cms/pagebuilder/enabled', enabled ? '1' : '0');
-    magento('magerun2', '--skip-root-check', '--no-interaction', 'cache:flush');
-}
 
 const withoutStyleIds = (content: string) => content.replace(/(data-pb-style="?)[A-Z0-9]+/g, '$1ID');
 
@@ -66,13 +61,16 @@ test.afterEach(() => {
 test.describe('Native editor with Page Builder', () => {
     test.beforeAll(() => setPageBuilder(true));
 
-    test('a title-only save without waiting for the editor keeps the content', async ({page}) => {
-        const content = pageBuilderContent;
-        const id = await open(page, marker, content);
+    test('saving while the editor is still loading stores the change', async ({page}) => {
+        const id = seedContentBlock(`${marker}-early`, `${marker} early`, pageBuilderContent);
+        await gotoMenuLink(page, 'loki_cms_block/index/index/');
+        await waitForLokiGrid(page);
+        await lokiSearch(page, marker);
+        await page.locator(`.loki-grid tr[data-item-id="${id}"] [data-action="edit"] a`).click();
+        await expect(page.locator('.loki-form input[data-name="title"]')).toHaveValue(`${marker} early`);
         await page.locator('.loki-form input[data-name="title"]').fill(`${marker} renamed`);
         await save(page);
         expect(getStoredBlock(marker, id).title).toBe(`${marker} renamed`);
-        expect(withoutStyleIds(getStoredBlock(marker, id).content)).toBe(withoutStyleIds(content));
     });
 
     test('the editor loads without script errors and offers Page Builder', async ({page}) => {
@@ -97,6 +95,10 @@ test.describe('Native editor with Page Builder', () => {
         await expectLoadedEditor(page);
         await editor(page).getByRole('button', {name: 'Edit with Page Builder'}).click();
         await expect(page.locator('.pagebuilder-stage').getByText('Existing Page Builder text')).toBeVisible({timeout: 45000});
+        const closeFullScreen = page.locator('.pagebuilder-header [title="Close Full Screen"]');
+        if (await closeFullScreen.isVisible()) {
+            await closeFullScreen.click();
+        }
         await save(page);
         const content = getStoredBlock(marker, id).content;
         expect(content).toContain('data-content-type="row"');

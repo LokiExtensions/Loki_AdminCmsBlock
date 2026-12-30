@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test';
 import {adminLogin} from './helpers/admin';
 import {cleanupBlocks, createMarker, resetBookmarks} from './helpers/cms';
-import {getStoredBlock, getStoredBlocks, openBlockForm, seedContentBlock, waitForEditor} from './helpers/content';
+import {getStoredBlock, getStoredBlocks, openBlockForm, seedContentBlock, setPageBuilder} from './helpers/content';
 
 test.describe.configure({mode: 'serial'});
 
@@ -19,6 +19,9 @@ const contents: Record<string, string> = {
 test.describe('Loki CMS block form keeps stored content', () => {
     let marker = '';
 
+    test.beforeAll(() => setPageBuilder(false));
+    test.afterAll(() => setPageBuilder(true));
+
     test.beforeEach(async ({page}) => {
         marker = createMarker();
         resetBookmarks();
@@ -34,7 +37,6 @@ test.describe('Loki CMS block form keeps stored content', () => {
         test(`a title-only save keeps the ${name} byte-identical`, async ({page}) => {
             const id = seedContentBlock(`${marker}-content`, `${marker} content`, content);
             await openBlockForm(page, marker, id);
-            await waitForEditor(page);
             await page.locator('.loki-form input[data-name="title"]').fill(`${marker} renamed`);
             await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
 
@@ -47,7 +49,6 @@ test.describe('Loki CMS block form keeps stored content', () => {
         test(`"Save & Duplicate" keeps the ${name} byte-identical in the copy`, async ({page}) => {
             const id = seedContentBlock(`${marker}-content`, `${marker} content`, content);
             await openBlockForm(page, marker, id);
-            await waitForEditor(page);
             await page.locator('.loki-form .action-toggle').click();
             await page.locator('.loki-form').getByText('Save & Duplicate', {exact: true}).click();
 

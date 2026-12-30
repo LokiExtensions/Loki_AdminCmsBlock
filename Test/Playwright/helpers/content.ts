@@ -1,5 +1,5 @@
 import {expect, Page} from '@playwright/test';
-import {gotoMenuLink, sql} from './admin';
+import {gotoMenuLink, magento, sql} from './admin';
 import {lokiGrid, lokiSearch, sqlString, waitForLokiForm, waitForLokiGrid} from './cms';
 
 export type StoredBlock = {id: string, title: string, identifier: string, content: string, stores: string[]};
@@ -47,6 +47,7 @@ export async function openBlockForm(page: Page, marker: string, id: string): Pro
     await expect(page).toHaveURL(new RegExp(`/loki_cms_block/index/form/block_id/${id}/`));
     await waitForLokiForm(page);
     await expect(page.locator('.loki-form input[data-name="title"]')).not.toHaveValue('');
+    await waitForEditor(page);
 }
 
 export async function waitForEditor(page: Page): Promise<void> {
@@ -59,4 +60,10 @@ export async function waitForEditor(page: Page): Promise<void> {
     }
     const body = page.frameLocator('.loki-form iframe').locator('body');
     await expect.poll(() => body.evaluate(element => element.textContent!.trim() !== '' || !!element.querySelector('img'))).toBe(true);
+}
+
+export function setPageBuilder(enabled: boolean): void {
+    const options = ['--skip-root-check', '--no-interaction'];
+    magento('magerun2', ...options, 'config:store:set', 'cms/pagebuilder/enabled', enabled ? '1' : '0');
+    magento('magerun2', ...options, 'cache:flush');
 }
