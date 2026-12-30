@@ -33,9 +33,10 @@ Tests: `"Save" posts to cms/block/save and returns to the Loki form`,
 
 Tests: `a new block is saved via the "Add New Page" button`, `testNewBlockFormHasNoDeleteButton`
 
-Fails with the unreleased native editor (`99b276a`): a block with empty content
-is refused with `Please correct the field "Content" before saving.`, while the
-core form saves it.
+A block with empty content is saved, like in the core form. This needs a
+Loki Admin Components release that does not apply a required rule to optional
+editor fields (not in 1.5.0 or 1.6.0). Test: `a new block without content is
+saved, like in the core form`, `testContentFieldReceivesTheMagentoWysiwygConfiguration`
 
 ### when-a-required-field-is-empty
 **Given** an open block

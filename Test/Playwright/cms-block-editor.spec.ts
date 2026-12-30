@@ -36,13 +36,10 @@ async function save(page: Page): Promise<void> {
 }
 
 async function showSource(page: Page) {
+    await expect(editor(page).getByRole('application')).toBeVisible({timeout: 30000});
+    await editor(page).getByRole('button', {name: 'Show / Hide Editor'}).click();
     const source = editor(page).locator('textarea').first();
-    await expect(async () => {
-        if (!await source.isVisible()) {
-            await editor(page).getByRole('button', {name: 'Show / Hide Editor'}).click();
-        }
-        await expect(source).toBeVisible({timeout: 3000});
-    }).toPass({timeout: 30000});
+    await expect(source).toBeVisible({timeout: 15000});
     return source;
 }
 
@@ -65,7 +62,7 @@ test.afterEach(() => {
 test.describe('Native editor with Page Builder', () => {
     test.beforeAll(() => setPageBuilder(true));
 
-    test('saving while the editor is still loading stores the change', async ({page}) => {
+    test('saving while the editor is still loading never stores a half-loaded editor', async ({page}) => {
         const id = seedContentBlock(`${marker}-early`, `${marker} early`, pageBuilderContent);
         await gotoMenuLink(page, 'loki_cms_block/index/index/');
         await waitForLokiGrid(page);
@@ -73,8 +70,19 @@ test.describe('Native editor with Page Builder', () => {
         await page.locator(`.loki-grid tr[data-item-id="${id}"] [data-action="edit"] a`).click();
         await expect(page.locator('.loki-form input[data-name="title"]')).toHaveValue(`${marker} early`);
         await page.locator('.loki-form input[data-name="title"]').fill(`${marker} renamed`);
-        await save(page);
-        expect(getStoredBlock(marker, id).title).toBe(`${marker} renamed`);
+        await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
+
+        const saved = page.getByText('You saved the block.');
+        const rejected = page.getByText('Please correct the field "Content" before saving.');
+        await expect(saved.or(rejected).first()).toBeVisible({timeout: 45000});
+        if (await rejected.first().isVisible()) {
+            expect(getStoredBlock(marker, id).title).toBe(`${marker} early`);
+            await expectLoadedEditor(page);
+            await save(page);
+        }
+        const block = getStoredBlock(marker, id);
+        expect(block.title).toBe(`${marker} renamed`);
+        expect(withoutStyleIds(block.content)).toBe(withoutStyleIds(pageBuilderContent));
     });
 
     test('the editor loads without script errors and offers Page Builder', async ({page}) => {

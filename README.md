@@ -17,8 +17,10 @@ The grid and form require the ACL resource `Magento_Cms::block`, like the core p
 
 ## Compatibility
 
-Loki Admin Components 1.5.0 is the minimum. It provides the UI-component-backed
-grid, form and URL rewriting used here, and the native Magento editor.
+Loki Admin Components 1.5 provides the UI-component-backed grid, form and URL
+rewriting used here, and the native Magento editor. Saving a block with empty
+content needs a later release that fixes optional editor fields; use that
+release or newer.
 
 ## Editor
 
@@ -27,8 +29,9 @@ the toolbar configured by the core `cms_block_form`: source editing, media
 gallery (Insert Image), Insert Widget and Insert Variable. When Page Builder is
 enabled, it edits the content on its stage, like the core form.
 
-Without Page Builder the editor shows content as it is stored. Directives and
-HTML are kept intact when you save without changing the content.
+Without Page Builder, directives and HTML are kept byte-identical when you save
+without changing the content. With Page Builder enabled the form behaves like the
+core form: saving regenerates Page Builder style IDs.
 
 See `stories/use-magento-editor-tools.md` for the scenarios that are verified
 and those that are not covered.

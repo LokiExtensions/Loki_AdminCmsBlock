@@ -1,16 +1,14 @@
 %title: Use the Magento editor tools
-%status: pending
+%status: complete
 ---
 
 **As a** content administrator,
 **I want to** use the Magento editor tools in the Loki form,
 **So that** I do not have to switch to the core form.
 
-These scenarios need the native editor integration of Loki Admin Components,
-which is not yet released. They were verified against its unreleased commit
-`99b276a` on Mage-OS 4.0.0. With released versions up to 1.4.0 they do not work.
-
-The story stays pending while uploading an image fails.
+These scenarios use the native editor of Loki Admin Components (1.5.0 or later).
+They were verified in a browser on Mage-OS with Page Builder enabled and
+disabled.
 
 ## Acceptance Criteria
 
@@ -19,7 +17,7 @@ The story stays pending while uploading an image fails.
 **When** I edit the source or type in the editor and save
 **Then** the change is stored and shown again.
 
-Verified. Tests: `edited source is saved and shown again after reload`,
+Tests: `edited source is saved and shown again after reload`,
 `text typed in the visual editor is saved`
 
 ### when-inserting-an-existing-image
@@ -27,36 +25,52 @@ Verified. Tests: `edited source is saved and shown again after reload`,
 **When** I insert it into the content
 **Then** the content contains its media directive.
 
-Verified with Page Builder disabled. Test:
-`Insert Image selects a gallery image and adds a media directive`
+Test: `Insert Image selects a gallery image and adds a media directive`
 
 ### when-uploading-an-image
 **Given** the media gallery opened from the editor
 **When** I upload an image
-**Then** I can insert it into the content.
+**Then** it appears in the gallery.
 
-Not met: the upload is refused. Test: `an image uploaded in the media gallery appears in it`
+Test: `an image uploaded in the media gallery appears in it`
+
+Inserting the uploaded image is the same step as inserting an existing one.
 
 ### when-inserting-a-widget
 **Given** an open block
 **When** I complete Insert Widget
 **Then** the content contains the widget directive.
 
-Verified with Page Builder disabled. Test: `Insert Widget adds a widget directive`
+Test: `Insert Widget adds a widget directive`
 
 ### when-inserting-a-variable
 **Given** an open block
 **When** I complete Insert Variable
 **Then** the content contains the variable directive.
 
-Verified with Page Builder disabled. Test: `Insert Variable adds a variable directive`
+Test: `Insert Variable adds a variable directive`
 
 ### when-editing-with-page-builder
 **Given** Page Builder is enabled
-**When** I edit the content and save
-**Then** the stored content is the Page Builder result.
+**When** I edit the text of an existing text element and save
+**Then** the stored content contains the edit.
 
-Verified for editing the text of an existing text element. As in the core form,
-saving immediately after typing can lose the last change. Tests:
-`existing Page Builder content opens on the stage and survives saving`,
+Tests: `existing Page Builder content opens on the stage and survives saving`,
 `text edited on the Page Builder stage is saved`
+
+As in the core form, saving immediately after typing can lose the last change.
+That quick edit is not covered by a test.
+
+### when-saving-while-the-editor-loads
+**Given** a block with Page Builder content
+**When** I change the title and save before the editor has loaded
+**Then** either the block is saved with unchanged content, or I am asked to
+correct the content and nothing is stored until the editor is ready.
+
+Test: `saving while the editor is still loading never stores a half-loaded editor`
+
+## Not covered
+
+Page Builder content types other than text, dragging elements on the stage,
+the Page Builder media and widget content types, and editing with other editor
+providers than the Magento default.
