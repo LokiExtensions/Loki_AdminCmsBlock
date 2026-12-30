@@ -19,13 +19,14 @@ async function savePageBuilder(page: Page, value: string | undefined): Promise<v
     await expect(select).toBeVisible();
 
     const inherit = page.locator('#cms_pagebuilder_enabled_inherit');
-    if (value === undefined) {
+    const inheritable = await inherit.count() > 0;
+    if (value === undefined && inheritable) {
         await inherit.check();
     } else {
-        if (await inherit.isChecked()) {
+        if (inheritable && await inherit.isChecked()) {
             await inherit.uncheck();
         }
-        await select.selectOption(value);
+        await select.selectOption(value ?? '1');
     }
 
     if (value === '0') {
