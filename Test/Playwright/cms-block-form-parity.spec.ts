@@ -133,7 +133,7 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
 
     test('the block form has no collapsible fieldsets, like the core form', async ({page}) => {
         await openBlockForm(page, marker, ids[0]);
-        await expect(form(page).locator('[aria-expanded]')).toHaveCount(0);
+        await expect(form(page).locator('.fieldset-wrapper-title')).toHaveCount(0);
         await expect(form(page).locator('select[data-name="store_id"]')).toBeVisible();
     });
 
