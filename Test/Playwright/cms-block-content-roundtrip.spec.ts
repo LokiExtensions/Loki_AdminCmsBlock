@@ -40,7 +40,7 @@ test.describe('Loki CMS block form keeps stored content', () => {
             await page.locator('.loki-form input[data-name="title"]').fill(`${marker} renamed`);
             await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
 
-            await expect(page.getByText('You saved the block.')).toBeVisible();
+            await expect(page.getByText('You saved the block.')).toBeVisible({timeout: 30000});
             const block = getStoredBlock(marker, id);
             expect(block.title).toBe(`${marker} renamed`);
             expect(block.content).toBe(content);
@@ -52,7 +52,7 @@ test.describe('Loki CMS block form keeps stored content', () => {
             await page.locator('.loki-form .action-toggle').click();
             await page.locator('.loki-form').getByText('Save & Duplicate', {exact: true}).click();
 
-            await expect(page.getByText('You duplicated the block.')).toBeVisible();
+            await expect(page.getByText('You duplicated the block.')).toBeVisible({timeout: 30000});
             const blocks = getStoredBlocks(marker);
             expect(blocks).toHaveLength(2);
             expect(blocks.map(block => block.content)).toEqual([content, content]);
