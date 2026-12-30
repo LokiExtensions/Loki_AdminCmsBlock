@@ -4,7 +4,6 @@ namespace Loki\AdminCmsBlock\Test\Integration\Controller\Adminhtml;
 
 use DOMDocument;
 use DOMXPath;
-use Loki\AdminComponents\ViewModel\Form\Field\NativeEditor;
 use Magento\TestFramework\Fixture\AppArea;
 use Magento\TestFramework\Fixture\AppIsolation;
 use Magento\TestFramework\Fixture\DbIsolation;
@@ -16,10 +15,6 @@ class NativeEditorFormTest extends AbstractCmsMutationTestCase
 {
     public function testContentFieldReceivesTheMagentoWysiwygConfiguration(): void
     {
-        if (!class_exists(NativeEditor::class)) {
-            self::markTestSkipped('Requires a Loki_AdminComponents release with native Magento editors.');
-        }
-
         $content = '<p>{{config path="general/store_information/name"}}</p>';
         $block = $this->createBlock($content);
         $this->dispatch($this->uri . '/block_id/' . $block->getId());
@@ -31,6 +26,8 @@ class NativeEditorFormTest extends AbstractCmsMutationTestCase
         $config = json_decode($fields->item(0)->getAttribute('data-editor-config'), true, 512, JSON_THROW_ON_ERROR);
         self::assertStringContainsString('wysiwyg', (string)$config['component']);
         self::assertArrayHasKey('wysiwygConfigData', $config);
+        self::assertSame('0', $fields->item(0)->getAttribute('data-required'));
+        self::assertArrayNotHasKey('required-entry', $config['validation'] ?? []);
         self::assertSame($content, $this->getRenderedFormData()['item']['content']);
     }
 }

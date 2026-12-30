@@ -70,6 +70,7 @@ class AjaxTest extends AbstractBackendController
         $this->_auth->logout();
         $this->dispatch($this->uri);
 
+        self::assertNotSame(200, $this->getResponse()->getHttpResponseCode());
         self::assertStringNotContainsString(self::TITLE, (string)$this->getResponse()->getBody());
     }
 
