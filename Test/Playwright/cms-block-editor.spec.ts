@@ -35,6 +35,17 @@ async function save(page: Page): Promise<void> {
     await expect(page.getByText('You saved the block.')).toBeVisible({timeout: 45000});
 }
 
+async function openStage(page: Page): Promise<void> {
+    const stage = page.locator('div.pagebuilder-stage-wrapper.stage-is-active.stage-full-screen');
+    await expect(async () => {
+        if (!await stage.isVisible()) {
+            await editor(page).getByRole('button', {name: 'Edit with Page Builder'}).click();
+        }
+        await expect(stage).toBeVisible({timeout: 10000});
+    }).toPass({timeout: 60000});
+    await expect(page.locator('div.pagebuilder-stage-loading')).toBeHidden({timeout: 45000});
+}
+
 async function showSource(page: Page) {
     await expect(editor(page).getByRole('application')).toBeVisible({timeout: 30000});
     await editor(page).getByRole('button', {name: 'Show / Hide Editor'}).click();
@@ -105,7 +116,7 @@ test.describe('Native editor with Page Builder', () => {
     test('existing Page Builder content opens on the stage and survives saving', async ({page}) => {
         const id = await open(page, marker, pageBuilderContent);
         await expectLoadedEditor(page);
-        await editor(page).getByRole('button', {name: 'Edit with Page Builder'}).click();
+        await openStage(page);
         await expect(page.locator('.pagebuilder-stage').getByText('Existing Page Builder text')).toBeVisible({timeout: 45000});
         const closeFullScreen = page.locator('.pagebuilder-header [title="Close Full Screen"]');
         if (await closeFullScreen.isVisible()) {
@@ -122,9 +133,7 @@ test.describe('Native editor with Page Builder', () => {
     test('text edited on the Page Builder stage is saved', async ({page}) => {
         const id = await open(page, marker, pageBuilderContent);
         await expectLoadedEditor(page);
-        await editor(page).getByRole('button', {name: 'Edit with Page Builder'}).click();
-        await expect(page.locator('div.pagebuilder-stage-wrapper.stage-is-active.stage-full-screen')).toBeVisible({timeout: 45000});
-        await expect(page.locator('div.pagebuilder-stage-loading')).toBeHidden({timeout: 45000});
+        await openStage(page);
         const inline = page.locator('.pagebuilder-stage-wrapper.stage-full-screen [data-content-type="text"] .inline-wysiwyg').first();
         await inline.click();
         await expect(inline).toHaveClass(/mce-edit-focus/, {timeout: 30000});
