@@ -42,8 +42,16 @@ class IndexTest extends AbstractBackendController
         $this->assertStringContainsString('loki_cms_block/index/form/block_id/', $body);
         $this->assertStringContainsString('cms/block/delete/block_id/', $body);
         $this->assertStringContainsString('cms/block/inlineEdit', $body);
-        $this->assertMatchesRegularExpression('/data-column="title"[^>]*@click\.prevent="sortColumn"/s', $body);
-        $this->assertDoesNotMatchRegularExpression('/data-column="store_id"[^>]*@click\.prevent="sortColumn"/s', $body);
+        $this->assertMatchesRegularExpression($this->sortableColumnPattern('title'), $body);
+        $this->assertDoesNotMatchRegularExpression($this->sortableColumnPattern('store_id'), $body);
+    }
+
+    private function sortableColumnPattern(string $column): string
+    {
+        $sorter = '@click\.prevent="sortColumn"';
+        $name = 'data-column="' . $column . '"';
+
+        return '/(?:' . $name . '[^>]*' . $sorter . '|' . $sorter . '[^>]*' . $name . ')/s';
     }
 
 }
