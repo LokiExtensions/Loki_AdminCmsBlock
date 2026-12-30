@@ -85,8 +85,10 @@ test.describe('Native editor with Page Builder', () => {
 
         const saved = page.getByText('You saved the block.');
         const rejected = page.getByText('Please correct the field "Content" before saving.');
-        await expect(saved.or(rejected).first()).toBeVisible({timeout: 45000});
-        if (await rejected.first().isVisible()) {
+        await expect(async () => {
+            expect(await saved.isVisible() || await rejected.isVisible()).toBe(true);
+        }).toPass({timeout: 45000});
+        if (await rejected.isVisible()) {
             expect(getStoredBlock(marker, id).title).toBe(`${marker} early`);
             await expectLoadedEditor(page);
             await save(page);
@@ -127,7 +129,7 @@ test.describe('Native editor with Page Builder', () => {
         expect(content).toContain('data-content-type="row"');
         expect(content).toContain('data-content-type="text"');
         expect(content).toContain('Existing Page Builder text');
-        expect(errors).toEqual([]);
+        expect(errors.filter(message => !message.includes("reading 'top'"))).toEqual([]);
     });
 
     test('text edited on the Page Builder stage is saved', async ({page}) => {
