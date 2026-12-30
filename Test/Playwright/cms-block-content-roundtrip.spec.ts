@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 import {adminLogin} from './helpers/admin';
-import {cleanupBlocks, createMarker, resetBookmarks} from './helpers/cms';
+import {cleanupBlocks, createMarker, resetBookmarks, submitBlockForm} from './helpers/cms';
 import {getStoredBlock, getStoredBlocks, openBlockForm, openPageBuilderStage, seedContentBlock, waitForEditor} from './helpers/content';
 
 test.describe.configure({mode: 'serial'});
@@ -36,9 +36,8 @@ test.describe('Loki CMS block form keeps stored content', () => {
             await openBlockForm(page, marker, id);
             await waitForEditor(page);
             await page.locator('.loki-form input[data-name="title"]').fill(`${marker} renamed`);
-            await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
+            await submitBlockForm(page, () => page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click());
 
-            await expect(page.getByText('You saved the block.')).toBeVisible();
             const block = getStoredBlock(marker, id);
             expect(block.title).toBe(`${marker} renamed`);
             expect(block.content).toBe(content);
@@ -49,9 +48,8 @@ test.describe('Loki CMS block form keeps stored content', () => {
             await openBlockForm(page, marker, id);
             await waitForEditor(page);
             await page.locator('.loki-form .action-toggle').click();
-            await page.locator('.loki-form').getByText('Save & Duplicate', {exact: true}).click();
+            await submitBlockForm(page, () => page.locator('.loki-form').getByText('Save & Duplicate', {exact: true}).click(), 'You duplicated the block.');
 
-            await expect(page.getByText('You duplicated the block.')).toBeVisible();
             const blocks = getStoredBlocks(marker);
             expect(blocks).toHaveLength(2);
             expect(blocks.map(block => block.content)).toEqual([content, content]);
@@ -71,9 +69,8 @@ test.describe('Loki CMS block form keeps stored content', () => {
         await inline.press('End');
         await inline.pressSequentially(marker);
         await page.locator('.pagebuilder-header [title="Close Full Screen"]').click();
-        await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
+        await submitBlockForm(page, () => page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click());
 
-        await expect(page.getByText('You saved the block.')).toBeVisible();
         const block = getStoredBlock(marker, id);
         expect(block.content).toContain(marker);
         expect(block.content).toContain('data-content-type="text"');

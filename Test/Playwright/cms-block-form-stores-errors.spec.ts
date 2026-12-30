@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 import {adminLogin} from './helpers/admin';
-import {cleanupBlocks, createMarker, resetBookmarks} from './helpers/cms';
+import {cleanupBlocks, createMarker, resetBookmarks, submitBlockForm} from './helpers/cms';
 import {getStoredBlock, getStoreViewIds, openBlockForm, seedContentBlock, waitForEditor} from './helpers/content';
 
 test.describe.configure({mode: 'serial'});
@@ -26,9 +26,8 @@ test.describe('Loki CMS block form stores and save errors', () => {
         await openBlockForm(page, marker, id);
         await waitForEditor(page);
         await page.locator('.loki-form select[data-name="store_id"]').selectOption(storeIds);
-        await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
+        await submitBlockForm(page, () => page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click());
 
-        await expect(page.getByText('You saved the block.')).toBeVisible();
         expect(getStoredBlock(marker, id).stores).toEqual(storeIds);
         await expect(page.locator('.loki-form select[data-name="store_id"]')).toHaveValues(storeIds);
     });

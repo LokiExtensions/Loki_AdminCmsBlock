@@ -1,6 +1,6 @@
 import {expect, Page, test} from '@playwright/test';
 import {adminLogin, gotoMenuLink, sql} from './helpers/admin';
-import {cleanupBlocks, createMarker, getBlockStates, lokiGrid, resetBookmarks, seedBlocks, waitForLokiForm, waitForLokiGrid} from './helpers/cms';
+import {cleanupBlocks, createMarker, getBlockStates, lokiGrid, resetBookmarks, seedBlocks, waitForLokiForm, waitForLokiGrid, submitBlockForm} from './helpers/cms';
 import {fillEditor, getStoredBlocks, openBlockForm} from './helpers/content';
 import {overridePageBuilder} from './helpers/config';
 
@@ -49,9 +49,8 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
     test('"Save" posts to cms/block/save and returns to the Loki form', async ({page}) => {
         await openBlockForm(page, marker, ids[0]);
         await form(page).locator('input[data-name="title"]').fill(`${marker} saved`);
-        await form(page).getByRole('button', {name: 'Save', exact: true}).click();
+        await submitBlockForm(page, () => form(page).getByRole('button', {name: 'Save', exact: true}).click());
 
-        await expect(page.getByText('You saved the block.')).toBeVisible();
         await expect(page).toHaveURL(new RegExp(`/loki_cms_block/index/form/block_id/${ids[0]}/`));
         expect(getBlockStates(marker)[ids[0]].title).toBe(`${marker} saved`);
         await expect(form(page).locator('input[data-name="title"]')).toHaveValue(`${marker} saved`);
@@ -61,9 +60,8 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
         await openBlockForm(page, marker, ids[0]);
         await form(page).locator('.admin__actions-switch-label').first().click();
         await form(page).locator('.action-toggle').click();
-        await form(page).getByText('Save & Close', {exact: true}).click();
+        await submitBlockForm(page, () => form(page).getByText('Save & Close', {exact: true}).click());
 
-        await expect(page.getByText('You saved the block.')).toBeVisible();
         await expect(page).toHaveURL(/\/loki_cms_block\/index\/index\//);
         expect(getBlockStates(marker)[ids[0]].active).toBe('0');
     });
@@ -71,9 +69,8 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
     test('"Save & Duplicate" creates a copy via the core controller', async ({page}) => {
         await openBlockForm(page, marker, ids[0]);
         await form(page).locator('.action-toggle').click();
-        await form(page).getByText('Save & Duplicate', {exact: true}).click();
+        await submitBlockForm(page, () => form(page).getByText('Save & Duplicate', {exact: true}).click(), 'You duplicated the block.');
 
-        await expect(page.getByText('You duplicated the block.')).toBeVisible();
         await expect(page).toHaveURL(/\/loki_cms_block\/index\/form\/block_id\/\d+\//);
         const rows = sql(`SELECT block_id FROM cms_block WHERE title = '${marker} alpha'`).split('\n').filter(row => /^\d+$/.test(row));
         expect(rows).toHaveLength(2);
@@ -92,9 +89,8 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
             await form(page).locator('input[data-name="identifier"]').fill(`${marker}-new`);
             await fillEditor(page, `${marker} content`);
             await form(page).locator('.action-toggle').click();
-            await form(page).getByText('Save & Close', {exact: true}).click();
+            await submitBlockForm(page, () => form(page).getByText('Save & Close', {exact: true}).click());
 
-            await expect(page.getByText('You saved the block.')).toBeVisible();
             await expect(page).toHaveURL(/\/loki_cms_block\/index\/index\//);
             const block = getStoredBlocks(marker).find(candidate => candidate.identifier === `${marker}-new`);
             expect(block).toEqual(expect.objectContaining({

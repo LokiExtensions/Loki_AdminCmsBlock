@@ -78,10 +78,15 @@ export function coreGrid(page: Page): Locator {
 
 export async function coreRowIds(page: Page): Promise<string[]> {
     await waitForCoreGrid(page);
-    const grid = coreGrid(page).locator('.admin__data-grid-wrap table.data-grid');
-    return grid.locator('tbody tr.data-row').evaluateAll(
-        rows => rows.map(row => (row.querySelector('td:nth-child(2) .data-grid-cell-content')?.textContent || '').trim())
-    );
+    const rows = coreGrid(page).locator('.admin__data-grid-wrap table.data-grid tbody tr.data-row');
+    let ids: string[] = [];
+    await expect.poll(async () => {
+        ids = await rows.evaluateAll(
+            rows => rows.map(row => (row.querySelector('td:nth-child(2) .data-grid-cell-content')?.textContent || '').trim())
+        );
+        return ids.every(Boolean);
+    }, {timeout: 30000}).toBe(true);
+    return ids;
 }
 
 export async function waitForCoreGrid(page: Page): Promise<void> {
@@ -114,4 +119,13 @@ export async function waitForLokiForm(page: Page): Promise<void> {
     if (await page.locator('.loki-form [data-native-editor]').count()) {
         await waitForNativeEditor(page, '.loki-form [data-native-editor]');
     }
+}
+
+export async function submitBlockForm(page: Page, action: () => Promise<unknown>, message = 'You saved the block.'): Promise<void> {
+    const response = page.waitForResponse(
+        response => response.url().includes('/cms/block/save/') && response.request().method() === 'POST'
+    );
+    await action();
+    await response;
+    await expect(page.getByText(message)).toBeVisible({timeout: 30000});
 }
