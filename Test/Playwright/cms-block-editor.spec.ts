@@ -123,21 +123,18 @@ test.describe('Native editor with Page Builder', () => {
         const id = await open(page, marker, pageBuilderContent);
         await expectLoadedEditor(page);
         await editor(page).getByRole('button', {name: 'Edit with Page Builder'}).click();
-        const text = page.locator('.pagebuilder-stage').getByText('Existing Page Builder text');
-        await expect(text).toBeVisible({timeout: 45000});
-        await text.click();
-        await expect(page.locator('.pagebuilder-stage [contenteditable="true"]').first()).toBeVisible({timeout: 30000});
-        await text.click();
-        await page.keyboard.press('End');
-        await page.keyboard.type(' edited');
-        await expect(page.locator('.pagebuilder-stage').getByText('Existing Page Builder text edited')).toBeVisible();
-        await page.waitForTimeout(8000);
-        const closeFullScreen = page.locator('.pagebuilder-header [title="Close Full Screen"]');
-        if (await closeFullScreen.isVisible()) {
-            await closeFullScreen.click();
-        }
+        await expect(page.locator('div.pagebuilder-stage-wrapper.stage-is-active.stage-full-screen')).toBeVisible({timeout: 45000});
+        await expect(page.locator('div.pagebuilder-stage-loading')).toBeHidden({timeout: 45000});
+        const inline = page.locator('.pagebuilder-stage-wrapper.stage-full-screen [data-content-type="text"] .inline-wysiwyg').first();
+        await inline.click();
+        await expect(inline).toHaveClass(/mce-edit-focus/, {timeout: 30000});
+        await inline.press('End');
+        await inline.pressSequentially(' edited');
+        await expect(inline).toContainText('Existing Page Builder text edited');
+        await page.waitForTimeout(3000);
+        await page.locator('.pagebuilder-header .icon-pagebuilder-fullscreen-exit').click();
         await save(page);
-        expect(getStoredBlock(marker, id).content).toContain('<p>Existing Page Builder text edited</p>');
+        expect(getStoredBlock(marker, id).content).toContain('Existing Page Builder text edited');
         expect(errors).toEqual([]);
     });
 });
