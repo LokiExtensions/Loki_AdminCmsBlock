@@ -89,10 +89,29 @@ export async function waitForCoreGrid(page: Page): Promise<void> {
     await expect(page.locator('.admin__data-grid-loading-mask:visible')).toHaveCount(0, {timeout: 30000});
 }
 
+export async function waitForNativeEditor(page: Page, selector: string): Promise<void> {
+    await page.waitForFunction(selector => {
+        const editors = Array.from(document.querySelectorAll(selector))
+            .filter(element => element.getClientRects().length > 0);
+        return editors.length > 0 && editors.every(element => {
+            const stack = (element as Element & {_x_dataStack?: Array<Record<string, unknown>>})._x_dataStack || [];
+            return stack.some(value => {
+                const state = value as {adapter?: unknown, isLoading?: boolean, hasFailed?: boolean};
+                return !!state.adapter && state.isLoading === false && state.hasFailed === false;
+            });
+        });
+    }, selector, {timeout: 30000});
+    await expect(page.locator(`${selector} [role="alert"]:visible`)).toHaveCount(0, {timeout: 30000});
+}
+
 export async function waitForLokiForm(page: Page): Promise<void> {
     await expect(page.locator('.loki-form')).toBeVisible();
     await page.waitForFunction(() => {
         const form = document.querySelector('.loki-form') as (Element & {_x_dataStack?: unknown[]}) | null;
-        return !!form && Array.isArray(form._x_dataStack) && form._x_dataStack.length > 0;
+        return !!form && Array.isArray(form._x_dataStack) && form._x_dataStack.length > 0
+            && !!(form.querySelector('[data-native-editor]') || form.querySelector('iframe'));
     });
+    if (await page.locator('.loki-form [data-native-editor]').count()) {
+        await waitForNativeEditor(page, '.loki-form [data-native-editor]');
+    }
 }

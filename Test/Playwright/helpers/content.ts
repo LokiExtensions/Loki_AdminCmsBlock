@@ -1,6 +1,6 @@
 import {expect, Page} from '@playwright/test';
 import {gotoMenuLink, magento, sql} from './admin';
-import {lokiGrid, lokiSearch, sqlString, waitForLokiForm, waitForLokiGrid} from './cms';
+import {lokiGrid, lokiSearch, sqlString, waitForLokiForm, waitForLokiGrid, waitForNativeEditor} from './cms';
 
 export type StoredBlock = {id: string, title: string, identifier: string, content: string, stores: string[]};
 
@@ -51,13 +51,14 @@ export async function openBlockForm(page: Page, marker: string, id: string): Pro
 }
 
 export async function waitForEditor(page: Page): Promise<void> {
-    const nativeEditor = page.locator('.loki-form [data-native-editor]');
-    await expect(page.locator('.loki-form [data-native-editor], .loki-form iframe').first()).toBeAttached({timeout: 30000});
-    if (await nativeEditor.count()) {
-        await expect(nativeEditor.getByText('Loading editor...')).toBeHidden({timeout: 45000});
-        await expect(nativeEditor.getByText('The editor could not be loaded.')).toHaveCount(0);
+    const editor = page.locator('.loki-form [data-native-editor][data-name="content"]');
+    if (await editor.count()) {
+        await waitForNativeEditor(page, '.loki-form [data-native-editor][data-name="content"]');
+        await expect(editor.locator('[data-editor-target] > *').first()).toBeAttached({timeout: 30000});
         return;
     }
+
+    await expect(page.locator('.loki-form iframe')).toBeVisible({timeout: 30000});
     const body = page.frameLocator('.loki-form iframe').locator('body');
     await expect.poll(() => body.evaluate(element => element.textContent!.trim() !== '' || !!element.querySelector('img'))).toBe(true);
 }
@@ -66,4 +67,31 @@ export function setPageBuilder(enabled: boolean): void {
     const options = ['--skip-root-check', '--no-interaction'];
     magento('magerun2', ...options, 'config:store:set', 'cms/pagebuilder/enabled', enabled ? '1' : '0');
     magento('magerun2', ...options, 'cache:flush');
+}
+
+export async function openPageBuilderStage(page: Page): Promise<void> {
+    const editor = page.locator('.loki-form [data-native-editor][data-name="content"]');
+    const editButton = editor.locator('button[data-bind*="pageBuilderEditButtonClick"]');
+    await expect(editButton).toBeVisible({timeout: 30000});
+    await editButton.click();
+    await expect(page.locator('div.pagebuilder-stage-wrapper.stage-is-active.stage-full-screen')).toBeVisible({timeout: 30000});
+    await expect(page.locator('div.pagebuilder-stage-loading')).toBeHidden({timeout: 30000});
+    await expect(page.locator('.pagebuilder-root-container').first()).toBeVisible({timeout: 30000});
+}
+
+export async function fillEditor(page: Page, content: string): Promise<void> {
+    const editor = page.locator('.loki-form [data-native-editor][data-name="content"]');
+    if (await editor.count()) {
+        await waitForEditor(page);
+        await expect(editor.getByRole('application')).toBeVisible({timeout: 30000});
+        await editor.getByRole('button', {name: 'Show / Hide Editor'}).click();
+        const textarea = editor.locator('textarea').first();
+        await expect(textarea).toBeVisible();
+        await textarea.fill(content);
+        await textarea.blur();
+        return;
+    }
+
+    await expect(page.locator('.loki-form iframe')).toBeVisible({timeout: 30000});
+    await page.frameLocator('.loki-form iframe').locator('body').fill(content);
 }

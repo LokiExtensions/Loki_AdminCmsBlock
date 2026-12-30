@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test';
 import {adminLogin} from './helpers/admin';
 import {cleanupBlocks, createMarker, resetBookmarks} from './helpers/cms';
-import {getStoredBlock, getStoredBlocks, openBlockForm, seedContentBlock, setPageBuilder} from './helpers/content';
+import {getStoredBlock, getStoredBlocks, openBlockForm, openPageBuilderStage, seedContentBlock, setPageBuilder, waitForEditor} from './helpers/content';
 
 test.describe.configure({mode: 'serial'});
 
@@ -58,4 +58,27 @@ test.describe('Loki CMS block form keeps stored content', () => {
             expect(blocks.map(block => block.content)).toEqual([content, content]);
         });
     }
+
+    test('a quick Page Builder text edit is saved', async ({page}) => {
+        setPageBuilder(true);
+        setPageBuilder(true);
+        const content = contents['Page Builder markup'];
+        const id = seedContentBlock(`${marker}-content`, `${marker} content`, content);
+        await openBlockForm(page, marker, id);
+        await waitForEditor(page);
+        await openPageBuilderStage(page);
+
+        const inline = page.locator('.pagebuilder-stage-wrapper.stage-full-screen [data-content-type="text"] .inline-wysiwyg').first();
+        await inline.click();
+        await expect(inline).toHaveClass(/mce-edit-focus/, {timeout: 30000});
+        await inline.press('End');
+        await inline.pressSequentially(marker);
+        await page.locator('.pagebuilder-header .icon-pagebuilder-fullscreen-exit').click();
+        await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
+
+        await expect(page.getByText('You saved the block.')).toBeVisible();
+        const block = getStoredBlock(marker, id);
+        expect(block.content).toContain(marker);
+        expect(block.content).toContain('data-content-type="text"');
+    });
 });
