@@ -65,12 +65,12 @@ test.describe('Loki CMS block form keeps stored content', () => {
         await waitForEditor(page);
         await openPageBuilderStage(page);
 
-        const inline = page.locator('.pagebuilder-stage-wrapper.stage-full-screen [data-content-type="text"] .inline-wysiwyg').first();
+        const inline = page.locator('.pagebuilder-stage [data-content-type="text"] .inline-wysiwyg').first();
         await inline.click();
         await expect(inline).toHaveClass(/mce-edit-focus/, {timeout: 30000});
         await inline.press('End');
         await inline.pressSequentially(marker);
-        await page.locator('.pagebuilder-header .icon-pagebuilder-fullscreen-exit').click();
+        await page.locator('.pagebuilder-header [title="Close Full Screen"]').click();
         await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
 
         await expect(page.getByText('You saved the block.')).toBeVisible();

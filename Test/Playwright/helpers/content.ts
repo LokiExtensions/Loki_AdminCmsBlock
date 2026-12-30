@@ -65,11 +65,13 @@ export async function waitForEditor(page: Page): Promise<void> {
 export async function openPageBuilderStage(page: Page): Promise<void> {
     const editor = page.locator('.loki-form [data-native-editor][data-name="content"]');
     const editButton = editor.locator('button[data-bind*="pageBuilderEditButtonClick"]');
+    await expect(page.locator('.pagebuilder-root-container').first()).toBeAttached({timeout: 30000});
     await expect(editButton).toBeVisible({timeout: 30000});
     await editButton.click();
     await expect(page.locator('div.pagebuilder-stage-wrapper.stage-is-active.stage-full-screen')).toBeVisible({timeout: 30000});
     await expect(page.locator('div.pagebuilder-stage-loading')).toBeHidden({timeout: 30000});
-    await expect(page.locator('.pagebuilder-root-container').first()).toBeVisible({timeout: 30000});
+    await expect(page.locator('.pagebuilder-header [title="Close Full Screen"]')).toBeVisible({timeout: 30000});
+    await expect(page.locator('.pagebuilder-stage').first()).toBeVisible({timeout: 30000});
 }
 
 export async function fillEditor(page: Page, content: string): Promise<void> {
