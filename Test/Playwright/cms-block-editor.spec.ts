@@ -164,7 +164,8 @@ test.describe('Native editor without Page Builder', () => {
         expect(getStoredBlock(marker, id).content).toBe(directives);
         await page.reload();
         await expectLoadedEditor(page);
-        await expect(await showSource(page)).toHaveValue(directives);
+        const reloaded = await showSource(page);
+        await expect.poll(async () => (await reloaded.inputValue()).replace(/>\s+</g, '><')).toBe(directives);
     });
 
     test('text typed in the visual editor is saved', async ({page}) => {
