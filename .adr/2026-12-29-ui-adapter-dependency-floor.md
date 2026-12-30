@@ -1,7 +1,7 @@
 # Require the UI adapter dependency baseline
 
 - Date: 2026-12-29
-- Status: Accepted
+- Status: Superseded by 2026-12-30-require-the-native-editor-release.md
 
 ## Context
 
