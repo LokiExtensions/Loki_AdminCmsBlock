@@ -36,9 +36,13 @@ async function save(page: Page): Promise<void> {
 }
 
 async function showSource(page: Page) {
-    await editor(page).getByRole('button', {name: 'Show / Hide Editor'}).click();
     const source = editor(page).locator('textarea').first();
-    await expect(source).toBeVisible();
+    await expect(async () => {
+        if (!await source.isVisible()) {
+            await editor(page).getByRole('button', {name: 'Show / Hide Editor'}).click();
+        }
+        await expect(source).toBeVisible({timeout: 3000});
+    }).toPass({timeout: 30000});
     return source;
 }
 
@@ -206,6 +210,8 @@ test.describe('Native editor without Page Builder', () => {
         await showSource(page);
         await editor(page).getByRole('button', {name: 'Insert Image...'}).click();
         await expect(modal(page).getByText('Upload Image').first()).toBeVisible({timeout: 45000});
+        await expect(modal(page).getByText(/\d+ records? found/)).toBeVisible({timeout: 45000});
+        await expect(modal(page).getByRole('treeitem', {name: 'wysiwyg'})).toHaveAttribute('aria-selected', 'true', {timeout: 45000});
         await modal(page).locator('input[type="file"]').first().setInputFiles({
             name: `${name}.png`,
             mimeType: 'image/png',
