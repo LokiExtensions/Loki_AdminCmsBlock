@@ -33,6 +33,10 @@ Tests: `"Save" posts to cms/block/save and returns to the Loki form`,
 
 Tests: `a new block is saved via the "Add New Page" button`, `testNewBlockFormHasNoDeleteButton`
 
+Fails with the unreleased native editor (`99b276a`): a block with empty content
+is refused with `Please correct the field "Content" before saving.`, while the
+core form saves it.
+
 ### when-a-required-field-is-empty
 **Given** an open block
 **When** I clear the title and save

@@ -19,6 +19,11 @@ Tests: `a title-only save keeps the HTML and directives byte-identical`,
 `testHtmlAndDirectivesSurviveTitleOnlySave`, `testPageBuilderMarkupSurvivesTitleOnlySave`,
 `testStoredContentSurvivesTitleOnlySave`
 
+With the unreleased native editor, the browser tests are verified with Page
+Builder disabled. With Page Builder enabled, the Loki form behaves like the core
+form: saving regenerates Page Builder style IDs and can wrap other HTML in a Page
+Builder element.
+
 ### when-duplicating
 **Given** a block with such content
 **When** I choose Save & Duplicate
