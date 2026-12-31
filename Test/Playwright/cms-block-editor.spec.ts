@@ -1,7 +1,7 @@
 import {Browser, expect, Page, test, TestInfo} from '@playwright/test';
 import {adminLogin, gotoMenuLink, magento} from './helpers/admin';
 import {cleanupBlocks, createMarker, lokiSearch, resetBookmarks, waitForLokiGrid} from './helpers/cms';
-import {overridePageBuilder} from './helpers/config';
+import {savePageBuilder, storedValue} from './helpers/config';
 import {hasKeystrokeIntentFix, stageTextSkipReason} from './helpers/editor-fixes';
 import {getStoredBlock, openBlockForm, seedContentBlock} from './helpers/content';
 
@@ -56,20 +56,25 @@ async function showSource(page: Page) {
     return source;
 }
 
-let restorePageBuilder: (() => Promise<void>) | undefined;
-let configPage: Page | undefined;
+let previousPageBuilder: string | undefined;
 
-async function setPageBuilder(browser: Browser, testInfo: TestInfo, value: string): Promise<void> {
-    configPage = await browser.newPage(testInfo.project.use);
-    await adminLogin(configPage);
-    restorePageBuilder = await overridePageBuilder(configPage, value);
+async function withConfigPage(browser: Browser, testInfo: TestInfo, action: (page: Page) => Promise<void>): Promise<void> {
+    const page = await browser.newPage(testInfo.project.use);
+    try {
+        await adminLogin(page);
+        await action(page);
+    } finally {
+        await page.close();
+    }
 }
 
-async function resetPageBuilder(): Promise<void> {
-    await restorePageBuilder?.();
-    await configPage?.close();
-    restorePageBuilder = undefined;
-    configPage = undefined;
+async function setPageBuilder(browser: Browser, testInfo: TestInfo, value: string): Promise<void> {
+    previousPageBuilder = storedValue();
+    await withConfigPage(browser, testInfo, page => savePageBuilder(page, value));
+}
+
+async function resetPageBuilder({browser}: {browser: Browser}, testInfo: TestInfo): Promise<void> {
+    await withConfigPage(browser, testInfo, page => savePageBuilder(page, previousPageBuilder));
 }
 
 let marker = '';

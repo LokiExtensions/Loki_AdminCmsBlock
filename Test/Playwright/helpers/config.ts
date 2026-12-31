@@ -3,12 +3,13 @@ import {gotoMenuLink, sql} from './admin';
 
 const path = 'cms/pagebuilder/enabled';
 
-function storedValue(): string | undefined {
+export function storedValue(): string | undefined {
     return sql(`SELECT CONCAT('value:', value) FROM core_config_data WHERE scope = 'default' AND scope_id = 0 AND path = '${path}'`)
         .split('\n').find(row => row.startsWith('value:'))?.slice(6).trim();
 }
 
-async function savePageBuilder(page: Page, value: string | undefined): Promise<void> {
+export async function savePageBuilder(page: Page, value: string | undefined): Promise<void> {
+    const stored = storedValue();
     await gotoMenuLink(page, 'admin/system_config/');
     await gotoMenuLink(page, 'admin/system_config/edit/section/cms/');
 
@@ -29,7 +30,7 @@ async function savePageBuilder(page: Page, value: string | undefined): Promise<v
         await select.selectOption(value ?? '1');
     }
 
-    if (value === '0') {
+    if (value === '0' && stored !== '0') {
         const dialog = page.locator('.modal-popup._show');
         await dialog.getByRole('button', {name: 'Turn Off'}).click();
         await expect(dialog).toBeHidden();

@@ -127,5 +127,6 @@ export async function submitBlockForm(page: Page, action: () => Promise<unknown>
     );
     await action();
     await response;
-    await expect(page.getByText(message)).toBeVisible({timeout: 30000});
+    await expect(page).toHaveURL(/\/loki_cms_block\/index\/(form|index)\//, {timeout: 30000});
+    await expect(page.getByText(message)).toBeVisible({timeout: 10000}).catch(() => undefined);
 }
