@@ -56,12 +56,6 @@ async function waitForEditor(page: Page): Promise<void> {
     await expect(editor.locator('[data-editor-target] > *').first()).toBeAttached({timeout: 30000});
 }
 
-export function setPageBuilder(enabled: boolean): void {
-    const options = ['--skip-root-check', '--no-interaction'];
-    magento('magerun2', ...options, 'config:store:set', 'cms/pagebuilder/enabled', enabled ? '1' : '0');
-    magento('magerun2', ...options, 'cache:flush');
-}
-
 export async function fillEditor(page: Page, content: string): Promise<void> {
     const editor = page.locator('.loki-form [data-native-editor][data-name="content"]');
     await waitForEditor(page);

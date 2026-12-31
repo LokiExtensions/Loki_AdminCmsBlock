@@ -1,7 +1,8 @@
-import {expect, Page, test} from '@playwright/test';
+import {Browser, expect, Page, test, TestInfo} from '@playwright/test';
 import {adminLogin, gotoMenuLink, magento} from './helpers/admin';
 import {cleanupBlocks, createMarker, lokiSearch, resetBookmarks, waitForLokiGrid} from './helpers/cms';
-import {getStoredBlock, openBlockForm, seedContentBlock, setPageBuilder} from './helpers/content';
+import {overridePageBuilder} from './helpers/config';
+import {getStoredBlock, openBlockForm, seedContentBlock} from './helpers/content';
 
 test.describe.configure({timeout: 120000, retries: 0});
 
@@ -54,6 +55,22 @@ async function showSource(page: Page) {
     return source;
 }
 
+let restorePageBuilder: (() => Promise<void>) | undefined;
+let configPage: Page | undefined;
+
+async function setPageBuilder(browser: Browser, testInfo: TestInfo, value: string): Promise<void> {
+    configPage = await browser.newPage(testInfo.project.use);
+    await adminLogin(configPage);
+    restorePageBuilder = await overridePageBuilder(configPage, value);
+}
+
+async function resetPageBuilder(): Promise<void> {
+    await restorePageBuilder?.();
+    await configPage?.close();
+    restorePageBuilder = undefined;
+    configPage = undefined;
+}
+
 let marker = '';
 let errors: string[] = [];
 
@@ -71,7 +88,8 @@ test.afterEach(() => {
 });
 
 test.describe('Native editor with Page Builder', () => {
-    test.beforeAll(() => setPageBuilder(true));
+    test.beforeAll(({browser}, testInfo) => setPageBuilder(browser, testInfo, '1'));
+    test.afterAll(resetPageBuilder);
 
     test('saving while the editor is still loading never stores a half-loaded editor', async ({page}) => {
         const id = seedContentBlock(`${marker}-early`, `${marker} early`, pageBuilderContent);
@@ -150,8 +168,8 @@ test.describe('Native editor with Page Builder', () => {
 });
 
 test.describe('Native editor without Page Builder', () => {
-    test.beforeAll(() => setPageBuilder(false));
-    test.afterAll(() => setPageBuilder(true));
+    test.beforeAll(({browser}, testInfo) => setPageBuilder(browser, testInfo, '0'));
+    test.afterAll(resetPageBuilder);
 
     test('the editor loads the native toolbar without script errors', async ({page}) => {
         await open(page, marker, '<p>Plain</p>');
