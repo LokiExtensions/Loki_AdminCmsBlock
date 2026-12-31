@@ -1,7 +1,7 @@
 # Require the Loki Admin Components release with the native editor
 
 - Date: 2026-12-30
-- Status: Accepted
+- Status: Superseded by 2026-12-31-require-the-released-editor-fixes.md
 - Supersedes: 2026-12-29-ui-adapter-dependency-floor.md
 
 ## Context

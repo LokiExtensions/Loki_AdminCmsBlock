@@ -12,6 +12,8 @@ export async function savePageBuilder(page: Page, value: string | undefined): Pr
     const stored = storedValue();
     await gotoMenuLink(page, 'admin/system_config/');
     await gotoMenuLink(page, 'admin/system_config/edit/section/cms/');
+    // Magento binds the Save button and the "Turn Off" confirmation after the page has loaded
+    await page.waitForLoadState('networkidle');
 
     const select = page.locator('#cms_pagebuilder_enabled');
     if (!await select.isVisible()) {
@@ -36,8 +38,13 @@ export async function savePageBuilder(page: Page, value: string | undefined): Pr
         await expect(dialog).toBeHidden();
     }
 
-    await page.locator('#save').click();
-    await expect(page.getByText('You saved the configuration.')).toBeVisible();
+    // The success message is not reliably shown, so verify what was stored
+    await Promise.all([
+        page.waitForEvent('load', {timeout: 60000}),
+        page.locator('#save').click(),
+    ]);
+    const expected = value === undefined && inheritable ? undefined : value ?? '1';
+    await expect.poll(storedValue, {timeout: 45000}).toBe(expected);
 }
 
 export async function overridePageBuilder(page: Page, value: string): Promise<() => Promise<void>> {

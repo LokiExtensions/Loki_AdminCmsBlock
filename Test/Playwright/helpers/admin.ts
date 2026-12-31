@@ -7,6 +7,11 @@ export const adminUsername = process.env.MAGENTO_ADMIN_USER || process.env.ADMIN
 
 export async function adminLogin(page: Page): Promise<void> {
     const password = process.env.MAGENTO_ADMIN_PASSWORD || process.env.ADMIN_PASSWORD || 'P@ssw0rd1234';
+    // Adobe usage analytics loads remote scripts that report their own errors.
+    // Blocked through CDP, because page.route() disables the HTTP cache.
+    const session = await page.context().newCDPSession(page);
+    await session.send('Network.enable');
+    await session.send('Network.setBlockedURLs', {urls: ['*aptrinsic.com/*', '*adobedtm.com/*']});
     await page.goto(`/${adminPath}/`);
     await page.locator('input[name="login[username]"]').fill(adminUsername);
     await page.locator('input[name="login[password]"]').fill(password);
