@@ -11,7 +11,7 @@ export const emptyContentSkipReason = 'needs a Loki Admin Components release tha
 export const stageTextSkipReason = 'needs a Loki Admin Components release that recognizes keystroke events of Page Builder editors (after 1.6.1)';
 
 export function hasOptionalEditorFix(): boolean {
-    return !contains('templates/form/field_type/editor.phtml', "['required-entry'] = $field->isRequired()");
+    return contains('templates/form/field_type/editor.phtml', '), $field->isRequired())');
 }
 
 export function hasKeystrokeIntentFix(): boolean {
