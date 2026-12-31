@@ -24,6 +24,9 @@ The test setup must not depend on the environment it runs in:
   script errors unrelated to this module.
 - Saving configuration from a test is verified against the stored value, not
   against the success message.
+- `Test/Playwright/prepare-ci.sh` enables `dev/js/merge_files`. Without it,
+  Magento Open Source 2.4.8 can load jQuery twice on an admin page, after which
+  core editor tools such as Insert Variable no longer reach the field.
 
 ## Consequences
 

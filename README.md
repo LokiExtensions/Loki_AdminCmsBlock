@@ -38,6 +38,10 @@ Known, not blocking: opening the Page Builder stage can log
 in the Loki form (the stage still works), and the success message after a save
 is occasionally not shown although the block is stored.
 
+Magento Open Source 2.4.8 can load jQuery twice on an admin page, which breaks
+core editor tools such as Insert Variable. Enabling JavaScript merging
+(`dev/js/merge_files`) avoids this.
+
 ## Editor
 
 The content field uses the native Magento editor of Loki Admin Components, with
