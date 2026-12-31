@@ -1,6 +1,6 @@
 {
     "name": "loki/magento2-admin-cms-block",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "description": "CMS Blocks grid and form in the Magento Admin Panel built with Loki Admin Components",
     "type": "magento2-module",
     "keywords": [
