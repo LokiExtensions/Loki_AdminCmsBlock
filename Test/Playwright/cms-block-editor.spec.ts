@@ -1,6 +1,6 @@
 import {Browser, expect, Page, test, TestInfo} from '@playwright/test';
 import {adminLogin, gotoMenuLink, magento} from './helpers/admin';
-import {cleanupBlocks, createMarker, lokiSearch, resetBookmarks, waitForLokiGrid} from './helpers/cms';
+import {cleanupBlocks, createMarker, lokiSearch, resetBookmarks, submitBlockForm, waitForLokiGrid} from './helpers/cms';
 import {savePageBuilder, storedValue} from './helpers/config';
 import {getStoredBlock, openBlockForm, seedContentBlock} from './helpers/content';
 
@@ -32,8 +32,7 @@ async function expectLoadedEditor(page: Page): Promise<void> {
 }
 
 async function save(page: Page): Promise<void> {
-    await page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click();
-    await expect(page.getByText('You saved the block.')).toBeVisible({timeout: 45000});
+    await submitBlockForm(page, () => page.locator('.loki-form').getByRole('button', {name: 'Save', exact: true}).click());
 }
 
 async function openStage(page: Page): Promise<void> {
