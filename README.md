@@ -1,5 +1,17 @@
 # Loki_AdminCmsBlock
 
+<!-- badges.specs.start -->
+<div class="github-specs-badges">
+
+![Magento version](https://img.shields.io/badge/Magento-2.4.6%20%7C%202.4.9-orange)
+![PHP version](https://img.shields.io/badge/PHP-8.2%E2%80%938.5-777BB4)
+![License](https://img.shields.io/badge/License-OSL--3.0-blue)
+![Latest Version](https://img.shields.io/packagist/v/loki/magento2-admin-cms-block)
+
+</div>
+<!-- badges.specs.end -->
+
+
 **A drop-in alternative for the CMS Blocks grid and form in the Magento 2 Admin Panel (**Content > Blocks (Loki)**), built with [Loki Admin Components](https://github.com/LokiExtensions/Loki_AdminComponents) instead of the KnockoutJS-based UI components.**
 
 The grid is driven by the core UI component `cms_block_listing`: columns, filters, keyword search, sorting, paging, the Delete mass action, inline editing, row actions and toolbar buttons come from that listing. The Loki grid shares its bookmarks (current state and saved views) with the core grid, and posts its mass actions and inline edits to the original core controllers.
@@ -52,3 +64,17 @@ core form: saving regenerates Page Builder style IDs.
 
 See `stories/use-magento-editor-tools.md` for the scenarios that are verified
 and those that are not covered.
+
+## Current status
+
+<!-- badges.test.start -->
+<div class="github-pipeline-badges">
+
+![Static Tests](https://img.shields.io/github/actions/workflow/status/LokiExtensions/Loki_AdminCmsBlock/static-tests.yml?label=static-tests)
+![Unit Tests](https://img.shields.io/github/actions/workflow/status/LokiExtensions/Loki_AdminCmsBlock/unit-tests.yml?label=unit-tests)
+![Integration Tests](https://img.shields.io/github/actions/workflow/status/LokiExtensions/Loki_AdminCmsBlock/integration-tests.yml?label=integration-tests)
+![Playwright](https://img.shields.io/github/actions/workflow/status/LokiExtensions/Loki_AdminCmsBlock/playwright.yml?label=playwright)
+![DI Compilation](https://img.shields.io/github/actions/workflow/status/LokiExtensions/Loki_AdminCmsBlock/compile.yml?label=compile)
+
+</div>
+<!-- badges.test.end -->
