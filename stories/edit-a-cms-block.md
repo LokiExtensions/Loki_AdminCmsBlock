@@ -35,7 +35,8 @@ Tests: `a new block is saved via the "Add New Page" button`, `testNewBlockFormHa
 
 A block with empty content is saved, like in the core form. This needs a
 Loki Admin Components release that does not apply a required rule to optional
-editor fields (not in 1.5.0 or 1.6.0). Test: `a new block without content is
+editor fields (not in 1.6.1 or older; the test is skipped until a release
+contains the fix, and with 1.6.1 saving empty content is refused). Test: `a new block without content is
 saved, like in the core form`, `testContentFieldReceivesTheMagentoWysiwygConfiguration`
 
 ### when-a-required-field-is-empty

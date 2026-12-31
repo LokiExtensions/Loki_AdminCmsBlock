@@ -7,10 +7,10 @@
 **So that** I do not have to switch to the core form.
 
 These scenarios use the native editor of Loki Admin Components. They were
-verified in a browser on Mage-OS with Page Builder enabled and disabled, against
-the Loki Admin Components revision that contains the fixes for saving optional
-empty editors, saving while the editor loads and saving after typing on the
-Page Builder stage. Those fixes are published after 1.6.1.
+verified in a browser on Mage-OS with Page Builder enabled and disabled. The
+scenario `when-editing-with-page-builder` (editing text on the stage) depends on
+a Loki Admin Components fix that is not in 1.6.1: with 1.6.1 saving after typing
+is occasionally refused, and its test is skipped until a release contains the fix.
 
 ## Acceptance Criteria
 

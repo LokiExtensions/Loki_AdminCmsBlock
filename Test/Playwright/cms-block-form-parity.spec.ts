@@ -3,6 +3,7 @@ import {adminLogin, gotoMenuLink, sql} from './helpers/admin';
 import {cleanupBlocks, createMarker, getBlockStates, lokiGrid, resetBookmarks, seedBlocks, waitForLokiForm, waitForLokiGrid, submitBlockForm} from './helpers/cms';
 import {fillEditor, getStoredBlocks, openBlockForm} from './helpers/content';
 import {overridePageBuilder} from './helpers/config';
+import {emptyContentSkipReason, hasOptionalEditorFix} from './helpers/editor-fixes';
 
 test.describe.configure({mode: 'serial'});
 
@@ -104,6 +105,7 @@ test.describe('Loki CMS block form has parity with the core cms_block_form', () 
     });
 
     test('a new block without content is saved, like in the core form', async ({page}) => {
+        test.skip(!hasOptionalEditorFix(), emptyContentSkipReason);
         await gotoMenuLink(page, 'loki_cms_block/index/index/');
         await waitForLokiGrid(page);
         await lokiGrid(page).getByRole('button', {name: 'Add New Block'}).click();

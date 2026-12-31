@@ -2,6 +2,7 @@ import {Browser, expect, Page, test, TestInfo} from '@playwright/test';
 import {adminLogin, gotoMenuLink, magento} from './helpers/admin';
 import {cleanupBlocks, createMarker, lokiSearch, resetBookmarks, waitForLokiGrid} from './helpers/cms';
 import {overridePageBuilder} from './helpers/config';
+import {hasKeystrokeIntentFix, stageTextSkipReason} from './helpers/editor-fixes';
 import {getStoredBlock, openBlockForm, seedContentBlock} from './helpers/content';
 
 test.describe.configure({timeout: 120000, retries: 0});
@@ -150,6 +151,7 @@ test.describe('Native editor with Page Builder', () => {
     });
 
     test('text edited on the Page Builder stage is saved', async ({page}) => {
+        test.skip(!hasKeystrokeIntentFix(), stageTextSkipReason);
         const id = await open(page, marker, pageBuilderContent);
         await expectLoadedEditor(page);
         await openStage(page);

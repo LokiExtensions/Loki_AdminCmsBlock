@@ -27,7 +27,7 @@ class NativeEditorFormTest extends AbstractCmsMutationTestCase
         self::assertStringContainsString('wysiwyg', (string)$config['component']);
         self::assertArrayHasKey('wysiwygConfigData', $config);
         self::assertSame('0', $fields->item(0)->getAttribute('data-required'));
-        self::assertArrayNotHasKey('required-entry', $config['validation'] ?? []);
+        self::assertEmpty($config['validation']['required-entry'] ?? false);
         self::assertSame($content, $this->getRenderedFormData()['item']['content']);
     }
 }

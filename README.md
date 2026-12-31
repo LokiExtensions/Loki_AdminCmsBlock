@@ -17,10 +17,27 @@ The grid and form require the ACL resource `Magento_Cms::block`, like the core p
 
 ## Compatibility
 
-Loki Admin Components 1.5 provides the UI-component-backed grid, form and URL
-rewriting used here, and the native Magento editor. Saving a block with empty
-content needs a later release that fixes optional editor fields; use that
-release or newer.
+Requires Loki Admin Components 1.6.1 or newer, which provides the
+UI-component-backed grid, form and URL rewriting used here, and the native
+Magento editor.
+
+Two editor fixes are not yet part of a released Loki Admin Components version
+(1.6.1 is the latest at the time of writing):
+
+- saving a block with empty content: with 1.6.1 the editor rejects the empty
+  optional field with `Please correct the field "Content" before saving.`;
+- saving after typing text on the Page Builder stage: with 1.6.1 the save is
+  occasionally refused with the same message.
+
+Both are fixed in the next Loki Admin Components release. Use that release or
+newer; the version requirement of this module should be raised to it once it is
+tagged. The Playwright tests for these two scenarios are skipped automatically
+when the installed Loki Admin Components lacks the fix.
+
+Known, not blocking: opening the Page Builder stage can log
+`Cannot read properties of undefined (reading 'top')` from Magento's Page Builder
+in the Loki form (the stage still works), and the success message after a save
+is occasionally not shown although the block is stored.
 
 ## Editor
 
